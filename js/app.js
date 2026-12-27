@@ -57,8 +57,16 @@ scene.add(rim, rim.target);
   scene.add(sh);
 }
 
-const fig = new Figure();
-scene.add(fig.group);
+let sex = params.get('sex') || 'm';
+try { sex = params.get('sex') || localStorage.getItem('mm-sex') || 'm'; } catch (e) { /* private mode */ }
+if (sex !== 'f') sex = 'm';
+const figs = { m: new Figure('m'), f: new Figure('f') };
+scene.add(figs.m.group, figs.f.group);
+let fig = figs[sex];
+figs[sex === 'm' ? 'f' : 'm'].group.visible = false;
+let lastHL = [[], []];
+function hl(primary, secondary) { lastHL = [primary, secondary]; fig.highlight(primary, secondary); }
+const list = (gid, region) => listFor(gid, region, sex);
 const gearGroup = new THREE.Group();
 scene.add(gearGroup);
 let gear = [];
@@ -195,17 +203,48 @@ canvas.addEventListener('wheel', (e) => {
   cam.zoom = Math.min(1.7, Math.max(0.55, cam.zoom * (1 + e.deltaY * 0.001)));
 }, { passive: false });
 
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-function tap(e) {
-  if (app.dataset.screen !== 'home') return;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), _wp = new THREE.Vector3();
+let keepView = false;
+// Find the muscle under a tap. A tap that lands just beside a small muscle still counts.
+function muscleAt(e) {
   const r = canvas.getBoundingClientRect();
-  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  ndc.set((px / r.width) * 2 - 1, -(py / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(fig.pick, false)[0];
-  if (!hit) return;
-  const g = hit.object.userData.id.split('.')[0];
-  fig.highlight([g], []);
-  setTimeout(() => { location.hash = '#/m/' + g; }, 160);
+  const hit = ray.intersectObject(fig.group, true)[0];
+  if (hit && hit.object.userData.id) return hit.object.userData.id;
+  const limit = hit ? hit.distance + 0.14 : Infinity;
+  let best = null, bd = 26;
+  for (const m of fig.pick) {
+    m.getWorldPosition(_wp);
+    if (_wp.distanceTo(camera.position) > limit) continue;
+    _wp.project(camera);
+    const d = Math.hypot((_wp.x * 0.5 + 0.5) * r.width - px, (-_wp.y * 0.5 + 0.5) * r.height - py);
+    if (d < bd) { bd = d; best = m.userData.id; }
+  }
+  return best;
+}
+function tap(e) {
+  const id = muscleAt(e);
+  if (!id) return;
+  const g = id.split('.')[0];
+  if (app.dataset.screen === 'muscle' && location.hash.split('/')[2] === g) return;
+  hl([g], []);
+  keepView = true;
+  setTimeout(() => { location.hash = '#/m/' + g; }, 140);
+}
+
+function setSex(next) {
+  if (next === sex) return;
+  fig.group.visible = false;
+  sex = next;
+  fig = figs[sex];
+  fig.group.visible = true;
+  try { localStorage.setItem('mm-sex', sex); } catch (e) { /* private mode */ }
+  const az = goal.az, el = goal.el;
+  keepView = true;
+  route();
+  goal.az = az; goal.el = el;
 }
 
 // ------------------------------------------------------------ screens
@@ -215,29 +254,32 @@ const ICON = {
   chev: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const LEVEL = ['', 'Beginner', 'Intermediate', 'Advanced'];
-const FOCUS = { upper: [0.86, 1.8], glutes: [0.4, 1.25], quads: [0.3, 1.15], hamstrings: [0.3, 1.15], calves: [0, 0.66] };
 
 function head(title, eyebrow, back) {
   $('#title').textContent = title;
   $('#eyebrow').textContent = eyebrow || '';
   $('#back').setAttribute('href', back || '#/');
   document.title = title === 'Muscle Map' ? title : title + ' · Muscle Map';
+  const b = $('#sex');
+  b.querySelector('span').textContent = sex === 'f' ? 'Woman' : 'Man';
+  b.setAttribute('aria-label', 'Figure: ' + (sex === 'f' ? 'woman' : 'man') + '. Tap to switch.');
 }
+$('#sex').addEventListener('click', () => setSex(sex === 'f' ? 'm' : 'f'));
 
 function showHome() {
   app.dataset.screen = 'home';
   head('Muscle Map', '', '#/');
-  $('#hint').textContent = 'Tap a muscle · drag to turn';
   setExercise(null);
-  fig.highlight([], []);
-  goal.az = 0.35; goal.el = 0.1; unwrap();
+  hl([], []);
+  if (!keepView) { goal.az = 0.35; goal.el = 0.1; unwrap(); }
+  keepView = false;
   controls.innerHTML = '<div class="seg" role="group" aria-label="View"><button data-v="0" aria-pressed="true">Front</button><button data-v="180" aria-pressed="false">Back</button></div>';
   controls.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     goal.az = +b.dataset.v * D + (b.dataset.v === '0' ? 0.35 : -0.35); unwrap();
     controls.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b));
   }));
-  panel.innerHTML = '<p class="label">Muscle groups</p><div class="grid">' +
-    GROUPS.map((g) => `<a class="tile" href="#/m/${g.id}">${esc(g.name)}<small>${listFor(g.id).length}</small></a>`).join('') + '</div>';
+  panel.innerHTML = '<p class="label">Tap a muscle on the figure or pick a group</p><div class="grid">' +
+    GROUPS.map((g) => `<a class="tile" href="#/m/${g.id}">${esc(g.name)}<small>${list(g.id).length}</small></a>`).join('') + '</div>';
   panel.scrollTop = 0;
 }
 
@@ -247,14 +289,11 @@ function showMuscle(gid, region) {
   app.dataset.screen = 'muscle';
   head(g.name, '', '#/');
   setExercise(null);
-  fig.highlight([region ? gid + '.' + region : gid], []);
-  goal.az = g.view * D + (g.view === 180 ? -0.3 : 0.3); goal.el = 0.1; unwrap();
-  // Close in on the part of the body this group lives in.
-  const [y0, y1] = FOCUS[gid] || FOCUS.upper;
-  goal.t.set(0, (y0 + y1) / 2, 0);
-  goal.radius = ((y1 - y0) / 2) * 1.12;
+  hl([region ? gid + '.' + region : gid], []);
+  if (!keepView) { goal.az = g.view * D + (g.view === 180 ? -0.3 : 0.3); goal.el = 0.1; unwrap(); }
+  keepView = false;
   controls.innerHTML = '';
-  const items = listFor(gid, region);
+  const items = list(gid, region);
   const chips = g.regions.length
     ? '<nav class="chips" aria-label="Area">' + [['', 'All'], ...g.regions].map(([id, nm]) =>
       `<a class="chip" href="#/m/${gid}${id ? '/' + id : ''}" aria-current="${(id || undefined) === region}">${esc(nm)}</a>`).join('') + '</nav>'
@@ -269,15 +308,16 @@ function showMuscle(gid, region) {
 function showExercise(id, gid, region) {
   const ex = byId[id];
   const g = G[gid] || G[ex.t[0].split('.')[0]];
+  if (ex.only && ex.only !== sex) { location.replace('#/m/' + g.id); return; }
   if (region && !g.regions.some((r) => r[0] === region)) region = undefined;
   const ctx = `${g.id}${region ? '/' + region : ''}`;
   app.dataset.screen = 'exercise';
   const rname = region ? g.name + ' · ' + g.regions.find((r) => r[0] === region)[1] : g.name;
   head(ex.name, rname, '#/m/' + ctx);
   setExercise(ex);
-  fig.highlight(ex.t, ex.a || []);
-  goal.az = (ex.cam ? ex.cam[0] : 35) * D; goal.el = (ex.cam ? ex.cam[1] : 8) * D; unwrap();
-  cam.zoom = 1;
+  hl(ex.t, ex.a || []);
+  if (!keepView) { goal.az = (ex.cam ? ex.cam[0] : 35) * D; goal.el = (ex.cam ? ex.cam[1] : 8) * D; unwrap(); cam.zoom = 1; }
+  keepView = false;
 
   controls.innerHTML = `<div class="cgroup"><button class="pill" id="pp" aria-label="Pause">${ICON.pause}</button><button class="pill" id="spd" aria-label="Playback speed">1×</button></div><button class="pill" id="rv">Reset view</button>`;
   $('#pp').addEventListener('click', () => {
@@ -292,8 +332,8 @@ function showExercise(id, gid, region) {
   });
   $('#rv').addEventListener('click', () => { goal.az = (ex.cam ? ex.cam[0] : 35) * D; goal.el = (ex.cam ? ex.cam[1] : 8) * D; unwrap(); cam.zoom = 1; });
 
-  const list = listFor(g.id, region), i = list.indexOf(ex);
-  const prev = list[i - 1], next = list[i + 1];
+  const all = list(g.id, region), i = all.indexOf(ex);
+  const prev = all[i - 1], next = all[i + 1];
   const tag = (m, sec) => `<span class="tag${sec ? ' sec' : ''}"><i></i>${esc(MUSCLE_NAMES[m] || m)}</span>`;
   panel.innerHTML =
     `<div class="tags">${ex.t.map((m) => tag(m)).join('')}${(ex.a || []).map((m) => tag(m, true)).join('')}</div>` +
@@ -349,18 +389,18 @@ function sheet(which) {
   if (which === 'body') {
     setExercise(null);
     const sets = [[], ['chest.inner'], ['back'], ['shoulders'], ['core'], ['biceps', 'triceps', 'forearms'], ['glutes', 'hamstrings', 'calves'], ['quads']];
-    for (const hl of sets) for (const az of [20, 160, 90]) {
-      fig.highlight(hl, []);
-      goal.az = az * D; goal.el = 0.1; snapCamera(); shot(hl.join(',') + ' ' + az);
+    for (const set of sets) for (const az of [20, 160, 90]) {
+      hl(set, []);
+      goal.az = az * D; goal.el = 0.1; snapCamera(); shot(set.join(',') + ' ' + az);
     }
     return;
   }
   const from = +(params.get('from') || 0), n = +(params.get('n') || 99);
-  const list = (G[which] ? listFor(which) : EXERCISES).slice(from, from + n);
+  const shots = (G[which] ? listFor(which) : EXERCISES).slice(from, from + n);
   const alt = params.get('alt');
-  for (const ex of list) {
+  for (const ex of shots) {
     setExercise(ex);
-    fig.highlight(ex.t, ex.a || []);
+    hl(ex.t, ex.a || []);
     goal.az = (alt ? +alt : ex.cam ? ex.cam[0] : 35) * D; goal.el = (ex.cam ? ex.cam[1] : 8) * D;
     for (const t of ex.loop ? [0, 0.25, 0.6] : [0, 0.5, 1]) {
       applyPose(ex, t); snapCamera(); shot(`${ex.id} ${t}`);

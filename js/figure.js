@@ -75,8 +75,46 @@ const DEF_F = { w: [0.12, 0.07, 0] };
 const DEF_E = [0.35, -0.8, -0.5];
 const DEF_N = [0.08, 0.35, 1];
 
+// Body shapes. Both share one skeleton so every exercise works for either figure.
+const pr = (p, r) => ({ p, r });
+const MAN = {
+  shX: 0.2, hipX: 0.095,
+  pelvis: [0.168, 0.115, 0.108], abdomen: [0.14, 0.15, 0.095], ribs: [0.18, 0.165, 0.115], yoke: [0.2, 0.07, 0.095],
+  neck: [0.05, 0.055], head: [0.09, 0.115, 0.1], jaw: [0.062, 0.06, 0.07], hair: false,
+  pecU: pr([0.092, 0.168, 0.07], [0.09, 0.04, 0.045]), pecM: pr([0.095, 0.125, 0.082], [0.088, 0.042, 0.046]),
+  pecL: pr([0.092, 0.085, 0.082], [0.082, 0.036, 0.04]), pecI: pr([0.03, 0.125, 0.092], [0.028, 0.075, 0.034]),
+  absX: 0.038, absZ: 0, absR: [0.034, 0.028, 0.022],
+  obl: pr([0.108, 0.075, 0.018], [0.036, 0.1, 0.07]), lowb: pr([0.042, 0.07, -0.075], [0.036, 0.115, 0.03]),
+  lats: pr([0.14, 0.05, -0.06], [0.062, 0.14, 0.058]), upb: pr([0.078, 0.115, -0.094], [0.062, 0.062, 0.03]),
+  trapS: pr([0.078, 0.236, -0.02], [0.078, 0.035, 0.05]), trapM: pr([0, 0.205, -0.088], [0.058, 0.085, 0.03]),
+  glute: pr([0.078, -0.012, -0.052], [0.088, 0.095, 0.07]),
+  delt: 1, upper: [0.054, 0.045], bi: pr([0, -0.125, 0.024], [0.043, 0.095, 0.042]), tri: pr([0, -0.12, -0.025], [0.046, 0.105, 0.043]),
+  fore: [0.042, 0.03], forePad: pr([0, -0.08, 0.004], [0.046, 0.09, 0.044]), hand: 1,
+  thigh: [0.09, 0.062], quad: pr([0, -0.2, 0.034], [0.08, 0.19, 0.066]), ham: pr([0, -0.21, -0.036], [0.076, 0.18, 0.06]),
+  shin: [0.06, 0.038], calf: pr([0, -0.14, -0.028], [0.055, 0.12, 0.05]), foot: 1,
+};
+const WOMAN = {
+  ...MAN,
+  shX: 0.178, hipX: 0.102,
+  pelvis: [0.176, 0.12, 0.108], abdomen: [0.118, 0.15, 0.082], ribs: [0.15, 0.16, 0.1], yoke: [0.176, 0.058, 0.082],
+  neck: [0.041, 0.045], head: [0.085, 0.11, 0.096], jaw: [0.056, 0.056, 0.066], hair: true,
+  pecU: pr([0.08, 0.166, 0.062], [0.074, 0.034, 0.038]), pecM: pr([0.08, 0.118, 0.08], [0.066, 0.05, 0.052]),
+  pecL: pr([0.08, 0.088, 0.078], [0.06, 0.032, 0.042]), pecI: pr([0.024, 0.125, 0.08], [0.022, 0.068, 0.028]),
+  absX: 0.033, absZ: -0.011, absR: [0.03, 0.027, 0.02],
+  obl: pr([0.09, 0.075, 0.014], [0.032, 0.1, 0.062]), lowb: pr([0.038, 0.07, -0.064], [0.032, 0.115, 0.027]),
+  lats: pr([0.116, 0.05, -0.052], [0.05, 0.13, 0.05]), upb: pr([0.066, 0.115, -0.08], [0.054, 0.058, 0.027]),
+  trapS: pr([0.066, 0.228, -0.018], [0.066, 0.028, 0.042]), trapM: pr([0, 0.2, -0.075], [0.048, 0.08, 0.026]),
+  glute: pr([0.082, -0.016, -0.054], [0.09, 0.098, 0.073]),
+  delt: 0.84, upper: [0.044, 0.036], bi: pr([0, -0.125, 0.019], [0.034, 0.088, 0.033]), tri: pr([0, -0.12, -0.02], [0.037, 0.098, 0.035]),
+  fore: [0.035, 0.025], forePad: pr([0, -0.08, 0.003], [0.037, 0.085, 0.036]), hand: 0.88,
+  thigh: [0.092, 0.057], quad: pr([0, -0.2, 0.033], [0.079, 0.19, 0.063]), ham: pr([0, -0.21, -0.036], [0.077, 0.18, 0.06]),
+  shin: [0.054, 0.033], calf: pr([0, -0.14, -0.026], [0.05, 0.115, 0.045]), foot: 0.9,
+};
+
 export class Figure {
-  constructor() {
+  constructor(sex = 'm') {
+    const B = (this.body = sex === 'f' ? WOMAN : MAN);
+    this.dim = { ...DIM, shX: B.shX, hipX: B.hipX };
     this.group = new THREE.Group();
     this.mats = {};
     this.pick = [];
@@ -110,8 +148,8 @@ export class Figure {
     return this.mats[id];
   }
 
-  _ell(parent, id, p, r, rz = 0) {
-    const m = new THREE.Mesh(SPHERE, this._mat(id));
+  _ell(parent, id, p, r, rz = 0, mat) {
+    const m = new THREE.Mesh(SPHERE, mat || this._mat(id));
     m.position.set(p[0], p[1], p[2]);
     m.scale.set(r[0], r[1], r[2]);
     m.rotation.z = rz;
@@ -119,6 +157,10 @@ export class Figure {
     if (id) { m.userData.id = id; this.pick.push(m); }
     parent.add(m);
     return m;
+  }
+  // Mirrored pad: x of the position is flipped for the right side.
+  _pad(parent, id, s, d, rz = 0) {
+    return this._ell(parent, id, [s * d.p[0], d.p[1], d.p[2]], d.r, rz);
   }
 
   _cap(parent, len, r0, r1) {
@@ -129,70 +171,79 @@ export class Figure {
   }
 
   _buildTorso() {
-    const { root, spine, chest, head } = this;
-    this._ell(root, null, [0, 0.03, 0], [0.168, 0.115, 0.108]);
-    this._ell(spine, null, [0, 0.1, 0], [0.14, 0.15, 0.095]);
-    this._ell(chest, null, [0, 0.09, 0], [0.18, 0.165, 0.115]);
-    this._ell(chest, null, [0, 0.19, -0.005], [0.2, 0.07, 0.095]);
-    const neck = this._cap(chest, 0.1, 0.05, 0.055);
+    const { root, spine, chest, head, body: B } = this;
+    this._ell(root, null, [0, 0.03, 0], B.pelvis);
+    this._ell(spine, null, [0, 0.1, 0], B.abdomen);
+    this._ell(chest, null, [0, 0.09, 0], B.ribs);
+    this._ell(chest, null, [0, 0.19, -0.005], B.yoke);
+    const neck = this._cap(chest, 0.1, B.neck[0], B.neck[1]);
     neck.position.set(0, 0.335, -0.005);
-    this._ell(head, null, [0, 0.12, 0.012], [0.09, 0.115, 0.1]);
-    this._ell(head, null, [0, 0.06, 0.03], [0.062, 0.06, 0.07]);
-
-    for (const s of [1, -1]) {
-      this._ell(chest, 'chest.upper', [s * 0.092, 0.168, 0.07], [0.09, 0.04, 0.045], -s * 0.17);
-      this._ell(chest, 'chest.mid', [s * 0.095, 0.125, 0.082], [0.088, 0.042, 0.046]);
-      this._ell(chest, 'chest.lower', [s * 0.092, 0.085, 0.082], [0.082, 0.036, 0.04], s * 0.12);
-      this._ell(chest, 'chest.inner', [s * 0.03, 0.125, 0.092], [0.028, 0.075, 0.034]);
-
-      this._ell(chest, 'core.upper', [s * 0.038, -0.02, 0.076], [0.034, 0.028, 0.022]);
-      this._ell(spine, 'core.upper', [s * 0.038, 0.125, 0.083], [0.034, 0.028, 0.022]);
-      this._ell(spine, 'core.lower', [s * 0.038, 0.065, 0.086], [0.034, 0.028, 0.022]);
-      this._ell(spine, 'core.lower', [s * 0.036, 0.004, 0.078], [0.034, 0.03, 0.022]);
-      this._ell(spine, 'core.obliques', [s * 0.108, 0.075, 0.018], [0.036, 0.1, 0.07]);
-
-      this._ell(spine, 'back.lower', [s * 0.042, 0.07, -0.075], [0.036, 0.115, 0.03]);
-      this._ell(chest, 'back.lats', [s * 0.14, 0.05, -0.06], [0.062, 0.14, 0.058], -s * 0.2);
-      this._ell(chest, 'back.upper', [s * 0.078, 0.115, -0.094], [0.062, 0.062, 0.03]);
-      this._ell(chest, 'back.traps', [s * 0.078, 0.236, -0.02], [0.078, 0.035, 0.05], -s * 0.35);
-
-      this._ell(root, 'glutes', [s * 0.078, -0.012, -0.052], [0.088, 0.095, 0.07]);
+    this._ell(head, null, [0, 0.12, 0.012], B.head);
+    this._ell(head, null, [0, 0.06, 0.03], B.jaw);
+    if (B.hair) {
+      const hair = new THREE.MeshStandardMaterial({ color: 0x4b3b33, roughness: 0.75 });
+      this._ell(head, null, [0, 0.146, -0.006], [0.091, 0.104, 0.1], 0, hair);
+      this._ell(head, null, [0, 0.175, -0.105], [0.04, 0.04, 0.04], 0, hair);
+      const tail = this._ell(head, null, [0, 0.085, -0.14], [0.03, 0.095, 0.032], 0, hair);
+      tail.rotation.x = -0.3;
     }
-    this._ell(chest, 'back.traps', [0, 0.205, -0.088], [0.058, 0.085, 0.03]);
+
+    const ax = B.absX, az = B.absZ;
+    for (const s of [1, -1]) {
+      this._pad(chest, 'chest.upper', s, B.pecU, -s * 0.17);
+      this._pad(chest, 'chest.mid', s, B.pecM);
+      this._pad(chest, 'chest.lower', s, B.pecL, s * 0.12);
+      this._pad(chest, 'chest.inner', s, B.pecI);
+
+      this._ell(chest, 'core.upper', [s * ax, -0.02, 0.076 + az], B.absR);
+      this._ell(spine, 'core.upper', [s * ax, 0.125, 0.083 + az], B.absR);
+      this._ell(spine, 'core.lower', [s * ax, 0.065, 0.086 + az], B.absR);
+      this._ell(spine, 'core.lower', [s * ax * 0.95, 0.004, 0.078 + az], B.absR);
+      this._pad(spine, 'core.obliques', s, B.obl);
+
+      this._pad(spine, 'back.lower', s, B.lowb);
+      this._pad(chest, 'back.lats', s, B.lats, -s * 0.2);
+      this._pad(chest, 'back.upper', s, B.upb);
+      this._pad(chest, 'back.traps', s, B.trapS, -s * 0.35);
+
+      this._pad(root, 'glutes', s, B.glute);
+    }
+    this._pad(chest, 'back.traps', 1, B.trapM);
   }
 
   _buildLimbs(s) {
-    const g = this.group, o = {};
+    const g = this.group, o = {}, B = this.body;
     const grp = () => { const x = new THREE.Group(); g.add(x); return x; };
 
     o.delt = grp();
-    this._ell(o.delt, 'shoulders.front', [s * 0.012, -0.012, 0.03], [0.048, 0.06, 0.044]);
-    this._ell(o.delt, 'shoulders.side', [s * 0.038, -0.008, 0], [0.045, 0.062, 0.05]);
-    this._ell(o.delt, 'shoulders.rear', [s * 0.012, -0.012, -0.03], [0.048, 0.06, 0.044]);
+    const dk = B.delt;
+    this._ell(o.delt, 'shoulders.front', [s * 0.012 * dk, -0.012, 0.03 * dk], [0.048 * dk, 0.06 * dk, 0.044 * dk]);
+    this._ell(o.delt, 'shoulders.side', [s * 0.038 * dk, -0.008, 0], [0.045 * dk, 0.062 * dk, 0.05 * dk]);
+    this._ell(o.delt, 'shoulders.rear', [s * 0.012 * dk, -0.012, -0.03 * dk], [0.048 * dk, 0.06 * dk, 0.044 * dk]);
 
     o.upper = grp();
-    this._cap(o.upper, DIM.upper, 0.054, 0.045);
-    this._ell(o.upper, 'biceps', [0, -0.125, 0.024], [0.043, 0.095, 0.042]);
-    this._ell(o.upper, 'triceps', [0, -0.12, -0.025], [0.046, 0.105, 0.043]);
+    this._cap(o.upper, DIM.upper, B.upper[0], B.upper[1]);
+    this._pad(o.upper, 'biceps', 1, B.bi);
+    this._pad(o.upper, 'triceps', 1, B.tri);
 
     o.fore = grp();
-    this._cap(o.fore, DIM.fore, 0.042, 0.03);
-    this._ell(o.fore, 'forearms', [0, -0.08, 0.004], [0.046, 0.09, 0.044]);
+    this._cap(o.fore, DIM.fore, B.fore[0], B.fore[1]);
+    this._pad(o.fore, 'forearms', 1, B.forePad);
 
     o.hand = grp();
-    this._ell(o.hand, null, [0, -0.05, 0], [0.036, 0.055, 0.021]);
+    this._ell(o.hand, null, [0, -0.05, 0], [0.036 * B.hand, 0.055 * B.hand, 0.021 * B.hand]);
 
     o.thigh = grp();
-    this._cap(o.thigh, DIM.thigh, 0.09, 0.062);
-    this._ell(o.thigh, 'quads', [0, -0.2, 0.034], [0.08, 0.19, 0.066]);
-    this._ell(o.thigh, 'hamstrings', [0, -0.21, -0.036], [0.076, 0.18, 0.06]);
+    this._cap(o.thigh, DIM.thigh, B.thigh[0], B.thigh[1]);
+    this._pad(o.thigh, 'quads', 1, B.quad);
+    this._pad(o.thigh, 'hamstrings', 1, B.ham);
 
     o.shin = grp();
-    this._cap(o.shin, DIM.shin, 0.06, 0.038);
-    this._ell(o.shin, 'calves', [0, -0.14, -0.028], [0.055, 0.12, 0.05]);
+    this._cap(o.shin, DIM.shin, B.shin[0], B.shin[1]);
+    this._pad(o.shin, 'calves', 1, B.calf);
 
     o.foot = grp();
-    this._ell(o.foot, null, [0, -0.034, 0.055], [0.046, 0.036, 0.125]);
+    this._ell(o.foot, null, [0, -0.034, 0.055], [0.046 * B.foot, 0.036, 0.125 * B.foot]);
     return o;
   }
 
@@ -225,10 +276,11 @@ export class Figure {
       // ---- arm
       const own = p['h' + k];
       const a = own || p.h || DEF_H;
-      j.sh.set(s * DIM.shX, DIM.shY + (p.sh || 0), 0).applyMatrix4(this.chest.matrixWorld);
+      const sx = DIM.shX - this.dim.shX; // keeps hands where the exercise put them on either build
+      j.sh.set(s * this.dim.shX, DIM.shY + (p.sh || 0), 0).applyMatrix4(this.chest.matrixWorld);
       let tgt;
-      if (a.s) tgt = V(s * a.s[0], a.s[1], a.s[2]).applyQuaternion(cq).add(j.sh);
-      else if (a.d) tgt = V(s * a.d[0], a.d[1], a.d[2]).add(j.sh);
+      if (a.s) tgt = V(s * (a.s[0] + sx), a.s[1], a.s[2]).applyQuaternion(cq).add(j.sh);
+      else if (a.d) tgt = V(s * (a.d[0] + sx), a.d[1], a.d[2]).add(j.sh);
       else tgt = own ? V(a.w[0], a.w[1], a.w[2]) : V(s * a.w[0], a.w[1], a.w[2]);
       const e = a.e || DEF_E;
       const perp = ik(j.sh, tgt, DIM.upper, DIM.fore, V(s * e[0], e[1], e[2]).applyQuaternion(cq), j.el, j.wr);
@@ -248,9 +300,9 @@ export class Figure {
       // ---- leg
       const ownF = p['f' + k];
       const f = ownF || p.f || DEF_F;
-      j.hip.set(s * DIM.hipX, 0, 0).applyMatrix4(this.root.matrixWorld);
+      j.hip.set(s * this.dim.hipX, 0, 0).applyMatrix4(this.root.matrixWorld);
       let ft;
-      if (f.k) ft = V(s * f.k[0], f.k[1], f.k[2]).applyQuaternion(rq).add(j.hip);
+      if (f.k) ft = V(s * (f.k[0] + DIM.hipX - this.dim.hipX), f.k[1], f.k[2]).applyQuaternion(rq).add(j.hip);
       else ft = ownF ? V(f.w[0], f.w[1], f.w[2]) : V(s * f.w[0], f.w[1], f.w[2]);
       const n = f.n || DEF_N;
       const kperp = ik(j.hip, ft, DIM.thigh, DIM.shin, V(s * n[0], n[1], n[2]).applyQuaternion(rq), j.knee, j.ank);

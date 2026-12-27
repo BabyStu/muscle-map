@@ -686,6 +686,7 @@ ex('jump-rope', 'Jump Rope', {
 
 export const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 
-export function listFor(groupId, region) {
-  return EXERCISES.filter((e) => e.t.some((m) => (region ? m === groupId + '.' + region : m === groupId || m.startsWith(groupId + '.'))));
+// An exercise marked only: 'f' or only: 'm' is listed for that figure alone.
+export function listFor(groupId, region, sex) {
+  return EXERCISES.filter((e) => (!sex || !e.only || e.only === sex) && e.t.some((m) => (region ? m === groupId + '.' + region : m === groupId || m.startsWith(groupId + '.'))));
 }

@@ -34,7 +34,7 @@ h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
   flex-direction: column;
   position: relative;
 }
-#app[data-screen="muscle"] { --stage-h: 30dvh; }
+#app[data-screen="muscle"] { --stage-h: 40dvh; }
 #app[data-screen="exercise"] { --stage-h: 46dvh; }
 
 /* ---------- stage */
@@ -64,7 +64,9 @@ h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 }
 .round:active { background: var(--surface-2); }
 #app[data-screen="home"] #back { display: none; }
-.titles { min-width: 0; pointer-events: none; }
+.titles { min-width: 0; flex: 1; pointer-events: none; }
+.sexbtn { flex: none; align-self: flex-start; }
+.sexbtn svg { fill: none; }
 .eyebrow {
   display: block;
   font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
@@ -108,12 +110,6 @@ h1 {
 .pill:active { background: var(--surface-2); }
 .pill svg { width: 18px; height: 18px; fill: currentColor; }
 .cgroup { display: flex; gap: 8px; }
-.hint {
-  position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 24px);
-  font-size: 12px; color: var(--muted); pointer-events: none;
-}
-#app:not([data-screen="home"]) .hint { display: none; }
-
 /* ---------- panel */
 .panel {
   flex: 1 1 0; min-height: 0;
