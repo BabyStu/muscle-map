@@ -239,18 +239,6 @@ export class Figure {
     face.scale.setScalar(hs);
     head.add(face);
     this._loft(face, [[0.03, 0.042, 0.05, 0.032], [0.065, 0.068, 0.08, 0.018], [0.11, 0.083, 0.096, 0.008], [0.17, 0.087, 0.1, 0.004]]);
-    this._ell(face, null, [0, 0.104, 0.102], [0.012, 0.024, 0.016]);
-    for (const s of [1, -1]) {
-      this._ell(face, null, [s * 0.088, 0.115, 0.004], [0.011, 0.027, 0.017]);
-      this._ell(face, null, [s * 0.033, 0.13, 0.096], [0.011, 0.005, 0.005], 0, this.dark);
-    }
-    if (B.hair === 'tail') {
-      this._ell(face, null, [0, 0.152, -0.008], [0.093, 0.1, 0.104], 0, this.dark);
-      this._ell(face, null, [0, 0.185, -0.11], [0.04, 0.04, 0.04], 0, this.dark);
-      this._ell(face, null, [0, 0.09, -0.148], [0.03, 0.1, 0.032], 0, this.dark).rotation.x = -0.3;
-    } else {
-      this._ell(face, null, [0, 0.164, -0.012], [0.091, 0.088, 0.103], 0, this.dark);
-    }
 
     const C = B.chest, S = B.spine, P = B.pelvis, k = B.arm > 0.9 ? 1 : 0.86;
     for (const s of [1, -1]) {
