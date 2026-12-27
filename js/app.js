@@ -99,6 +99,8 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  // Resizing clears the canvas, so repaint straight away instead of waiting a frame.
+  if (cam.dist) { placeCamera(); renderer.render(scene, camera); }
 }
 if (!SHEET) new ResizeObserver(resize).observe(stage);
 
@@ -270,7 +272,7 @@ function showExercise(id, gid, region) {
   if (region && !g.regions.some((r) => r[0] === region)) region = undefined;
   const ctx = `${g.id}${region ? '/' + region : ''}`;
   app.dataset.screen = 'exercise';
-  const rname = region ? g.regions.find((r) => r[0] === region)[1] + ' ' + g.name.toLowerCase() : g.name;
+  const rname = region ? g.name + ' · ' + g.regions.find((r) => r[0] === region)[1] : g.name;
   head(ex.name, rname, '#/m/' + ctx);
   setExercise(ex);
   fig.highlight(ex.t, ex.a || []);
