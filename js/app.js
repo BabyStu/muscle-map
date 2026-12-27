@@ -204,7 +204,7 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), _wp = new THREE.Vector3();
-let keepView = false;
+let keepView = false, lastGroup = null;
 // Find the muscle under a tap. A tap that lands just beside a small muscle still counts.
 function muscleAt(e) {
   const r = canvas.getBoundingClientRect();
@@ -228,10 +228,17 @@ function tap(e) {
   const id = muscleAt(e);
   if (!id) return;
   const g = id.split('.')[0];
-  if (app.dataset.screen === 'muscle' && location.hash.split('/')[2] === g) return;
-  hl([g], []);
+  const [, scr, curG, curR] = location.hash.split('/');
+  let to = '#/m/' + g;
+  if (scr === 'm' && curG === g) {
+    // Already on this group: a tap now picks the specific muscle (tap it again to show all).
+    const r = id.split('.')[1];
+    if (!r) return;
+    if (r !== curR) to += '/' + r;
+    hl([r !== curR ? id : g], []);
+  } else hl([g], []);
   keepView = true;
-  setTimeout(() => { location.hash = '#/m/' + g; }, 140);
+  setTimeout(() => { location.hash = to; }, 140);
 }
 
 function setSex(next) {
@@ -268,6 +275,7 @@ $('#sex').addEventListener('click', () => setSex(sex === 'f' ? 'm' : 'f'));
 
 function showHome() {
   app.dataset.screen = 'home';
+  lastGroup = null;
   head('Muscle Map', '', '#/');
   setExercise(null);
   hl([], []);
@@ -290,8 +298,18 @@ function showMuscle(gid, region) {
   head(g.name, '', '#/');
   setExercise(null);
   hl([region ? gid + '.' + region : gid], []);
-  if (!keepView) { goal.az = g.view * D + (g.view === 180 ? -0.3 : 0.3); goal.el = 0.1; unwrap(); }
+  if (!keepView && lastGroup !== gid) { goal.az = g.view * D + (g.view === 180 ? -0.3 : 0.3); goal.el = 0.1; unwrap(); }
   keepView = false;
+  // Zoom in on the group, leaving its neighbours in view so they can still be tapped.
+  const full = goal.radius;
+  _box.makeEmpty();
+  fig.group.updateMatrixWorld(true);
+  for (const m of fig.pick) if (m.userData.id.split('.')[0] === gid) _box.union(_b2.setFromObject(m));
+  _box.getBoundingSphere(_sph);
+  goal.t.copy(_sph.center);
+  goal.radius = Math.min(full, Math.max(0.3, _sph.radius * 1.5));
+  if (lastGroup !== gid) cam.zoom = 1;
+  lastGroup = gid;
   controls.innerHTML = '';
   const items = list(gid, region);
   const chips = g.regions.length
@@ -303,6 +321,8 @@ function showMuscle(gid, region) {
     items.map((e) => `<li><a class="row" href="#/x/${e.id}/${gid}${region ? '/' + region : ''}"><div><b>${esc(e.name)}</b><span>${esc(e.eq)} · ${LEVEL[e.lvl]}</span></div>${ICON.chev}</a></li>`).join('') +
     '</ul>';
   panel.scrollTop = 0;
+  const cur = panel.querySelector('.chip[aria-current="true"]'), nav = panel.querySelector('.chips');
+  if (cur && nav) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
 }
 
 function showExercise(id, gid, region) {
@@ -312,6 +332,7 @@ function showExercise(id, gid, region) {
   if (region && !g.regions.some((r) => r[0] === region)) region = undefined;
   const ctx = `${g.id}${region ? '/' + region : ''}`;
   app.dataset.screen = 'exercise';
+  lastGroup = null;
   const rname = region ? g.name + ' · ' + g.regions.find((r) => r[0] === region)[1] : g.name;
   head(ex.name, rname, '#/m/' + ctx);
   setExercise(ex);
