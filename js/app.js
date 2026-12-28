@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { Figure } from './figure.js';
 import { makeGear } from './gear.js';
-import { GROUPS, EXERCISES, MUSCLE_NAMES, byId, listFor, inKind } from './exercises.js';
+import { GROUPS, EXERCISES, MUSCLE_NAMES, byId, listFor, inKind, GOALS, goalItems } from './exercises.js';
 
 const $ = (s) => document.querySelector(s);
 const D = Math.PI / 180;
 const params = new URLSearchParams(location.search);
 const SHEET = params.get('sheet');
 const G = Object.fromEntries(GROUPS.map((g) => [g.id, g]));
+const GOAL = Object.fromEntries(GOALS.map((g) => [g.id, g]));
+let homeTab = 'muscles';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const app = $('#app'), panel = $('#panel'), canvas = $('#gl'), stage = $('.stage');
@@ -310,8 +312,33 @@ function showHome() {
     goal.az = +b.dataset.v * D + (b.dataset.v === '0' ? 0.35 : -0.35); unwrap();
     controls.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b));
   }));
-  panel.innerHTML = '<p class="label">Tap a muscle on the figure or pick a group</p><div class="grid">' +
-    GROUPS.map((g) => { const n = list(g.id).length; return `<a class="tile${n ? '' : ' empty'}" href="#/m/${g.id}">${esc(g.name)}<small>${n}</small></a>`; }).join('') + '</div>';
+  app.dataset.tab = homeTab;
+  const tabs = '<nav class="chips tabs" aria-label="Browse by">' + [['muscles', 'Muscles'], ['goals', 'Goals']].map(([id, nm]) =>
+    `<button class="chip" data-tab="${id}" aria-current="${id === homeTab}">${nm}</button>`).join('') + '</nav>';
+  panel.innerHTML = tabs + (homeTab === 'goals'
+    ? '<p class="label">Pick what you are training for</p><ul class="list">' +
+      GOALS.map((g) => `<li><a class="row" href="#/g/${g.id}"><div><b>${esc(g.name)}</b><span>${esc(g.blurb)} · ${goalItems(g, sex).length} moves</span></div>${ICON.chev}</a></li>`).join('') + '</ul>'
+    : '<p class="label">Tap a muscle on the figure or pick a group</p><div class="grid">' +
+      GROUPS.map((g) => { const n = list(g.id).length; return `<a class="tile${n ? '' : ' empty'}" href="#/m/${g.id}">${esc(g.name)}<small>${n}</small></a>`; }).join('') + '</div>');
+  panel.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { homeTab = b.dataset.tab; keepView = true; showHome(); }));
+  panel.scrollTop = 0;
+}
+
+function showGoal(id) {
+  const g = GOAL[id];
+  app.dataset.screen = 'muscle';
+  app.dataset.tab = 'goals';
+  homeTab = 'goals';
+  lastGroup = null;
+  head(g.name, 'Training goal', '#/');
+  setExercise(null);
+  hl(g.muscles, []);
+  if (!keepView) { goal.az = g.view * D; goal.el = 0.1; unwrap(); cam.zoom = 1; }
+  keepView = false;
+  controls.innerHTML = '';
+  const row = (e) => `<li><a class="row" href="#/x/${e.id}/goal/${id}"><div><b>${esc(e.name)}</b><span>${e.kind === 's' ? 'Stretch · hold ' + esc(e.rx) : esc(e.rx) + ' · ' + esc(e.eq)}</span></div>${ICON.chev}</a></li>`;
+  panel.innerHTML = `<p class="count">${esc(g.blurb)}. Tap a muscle on the figure to browse it on its own.</p>` +
+    g.parts.map(([title, ids]) => { const items = ids.map((x) => byId[x]).filter((e) => !e.only || e.only === sex); return items.length ? `<p class="label part">${esc(title)}</p><ul class="list">${items.map(row).join('')}</ul>` : ''; }).join('');
   panel.scrollTop = 0;
 }
 
@@ -319,6 +346,8 @@ function showMuscle(gid, region) {
   const g = G[gid];
   if (region && !g.regions.some((r) => r[0] === region)) region = undefined;
   app.dataset.screen = 'muscle';
+  app.dataset.tab = 'muscles';
+  homeTab = 'muscles';
   head(g.name, '', '#/');
   setExercise(null);
   hl([region ? gid + '.' + region : gid], []);
@@ -353,15 +382,17 @@ function showMuscle(gid, region) {
 
 function showExercise(id, gid, region) {
   const ex = byId[id];
+  const tg = gid === 'goal' ? GOAL[region] : null; // opened from a training goal
   const g = G[gid] || G[ex.t[0].split('.')[0]];
-  if (ex.only && ex.only !== sex) { location.replace('#/m/' + g.id); return; }
-  if (!inKind(ex, kind)) setKind(ex.kind || 'w', true);
-  if (region && !g.regions.some((r) => r[0] === region)) region = undefined;
-  const ctx = `${g.id}${region ? '/' + region : ''}`;
+  if (ex.only && ex.only !== sex) { location.replace(tg ? '#/g/' + tg.id : '#/m/' + g.id); return; }
+  if (!tg && !inKind(ex, kind)) setKind(ex.kind || 'w', true);
+  if (tg || (region && !g.regions.some((r) => r[0] === region))) region = undefined;
+  const ctx = tg ? 'goal/' + tg.id : `${g.id}${region ? '/' + region : ''}`;
   app.dataset.screen = 'exercise';
+  app.dataset.tab = tg ? 'goals' : 'muscles';
   lastGroup = null;
-  const rname = region ? g.name + ' · ' + g.regions.find((r) => r[0] === region)[1] : g.name;
-  head(ex.name, rname, '#/m/' + ctx);
+  const rname = tg ? tg.name : region ? g.name + ' · ' + g.regions.find((r) => r[0] === region)[1] : g.name;
+  head(ex.name, rname, tg ? '#/g/' + tg.id : '#/m/' + ctx);
   setExercise(ex);
   hl(ex.t, ex.a || []);
   if (!keepView) { goal.az = (ex.cam ? ex.cam[0] : 35) * D; goal.el = (ex.cam ? ex.cam[1] : 8) * D; unwrap(); cam.zoom = 1; }
@@ -380,7 +411,7 @@ function showExercise(id, gid, region) {
   });
   $('#rv').addEventListener('click', () => { goal.az = (ex.cam ? ex.cam[0] : 35) * D; goal.el = (ex.cam ? ex.cam[1] : 8) * D; unwrap(); cam.zoom = 1; });
 
-  const all = list(g.id, region), i = all.indexOf(ex);
+  const all = tg ? goalItems(tg, sex) : list(g.id, region), i = all.indexOf(ex);
   const prev = all[i - 1], next = all[i + 1];
   const tag = (m, sec) => `<span class="tag${sec ? ' sec' : ''}"><i></i>${esc(MUSCLE_NAMES[m] || m)}</span>`;
   panel.innerHTML =
@@ -396,6 +427,7 @@ function showExercise(id, gid, region) {
 function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (h[0] === 'm' && G[h[1]]) showMuscle(h[1], h[2]);
+  else if (h[0] === 'g' && GOAL[h[1]]) showGoal(h[1]);
   else if (h[0] === 'x' && byId[h[1]]) showExercise(h[1], h[2], h[3]);
   else showHome();
 }

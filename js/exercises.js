@@ -810,6 +810,70 @@ cal('bird-dog', 'Bird Dog', {
   tip: 'Imagine balancing a glass of water on your lower back.',
 });
 
+// --------------------------------------------------------------- drills used by the training goals
+cal('box-jump', 'Box Jump', {
+  t: ['quads', 'glutes'], a: ['calves', 'hamstrings'], eq: 'Sturdy box or bench', lvl: 2, rx: '4 × 5', cam: [62, 10], loop: true, dur: 2.8,
+  gear: [['box', { s: [0.75, 0.5, 0.6], p: [0, 0.25, 0.78] }]],
+  pose: (u) => {
+    let c = 0, y = 0, z = 0, air = 0;
+    if (u < 0.3) c = 0.75 * sin(PI * u / 0.3) ** 2;
+    else if (u < 0.55) { const f = (u - 0.3) / 0.25, e = f * f * (3 - 2 * f); z = 0.74 * e; y = 0.5 * e + 0.2 * sin(PI * f); air = sin(PI * f); c = 0.45 * air; }
+    else if (u < 0.75) { z = 0.74; y = 0.5; c = 0.6 * sin(PI * (u - 0.55) / 0.2) ** 2; }
+    else if (u < 0.86) { z = 0.74; y = 0.5; }
+    else { const f = (u - 0.86) / 0.14, e = f * f * (3 - 2 * f); z = 0.74 * (1 - e); y = 0.5 * (1 - e) + 0.08 * sin(PI * f); air = 0.4 * sin(PI * f); c = 0.15 * sin(PI * f); }
+    return { p: [0, y + 0.945 - 0.4 * c, z - 0.18 * c], r: [2 + 28 * c, 0, 0], hd: [-16 * c, 0, 0], f: { w: [0.15, y + 0.07 + 0.1 * air, z + 0.04 * air], n: [0.3, 0.35, 1], pitch: 30 * air }, h: { d: arc([0.06, -0.54, -0.1], [0.02, 0.0, 0.54], Math.min(1, c * 1.3)), e: [0.3, -1, -0.3] } };
+  },
+  steps: ['Stand an arm\'s length from the box with feet shoulder width apart.', 'Dip quickly, swing your arms and jump onto the box.', 'Land softly with both feet flat and knees bent.', 'Stand tall, then step back down.'],
+  tip: 'Step down instead of jumping down to spare your knees and Achilles.',
+});
+cal('tuck-jump', 'Tuck Jump', {
+  t: ['quads', 'calves'], a: ['glutes', 'core.lower'], eq: 'Bodyweight', lvl: 2, rx: '3 × 6–8', cam: [48, 8], loop: true, dur: 1.5,
+  pose: (u) => {
+    let c = 0, y = 0, k = 0;
+    if (u < 0.35) c = 0.55 * sin(PI * u / 0.35) ** 2;
+    else if (u < 0.85) { const f = (u - 0.35) / 0.5; y = 0.34 * sin(PI * f); k = sin(PI * f) ** 2; }
+    else c = 0.25 * sin(PI * (u - 0.85) / 0.15);
+    return { p: [0, 0.945 - 0.4 * c + y, -0.16 * c], r: [2 + 26 * c + 8 * k, 0, 0], f: { w: [0.12, 0.07 + y + 0.34 * k, 0.14 * k], n: [0.2, 0.35, 1], pitch: 25 * k + (y > 0 ? 20 * (1 - k) : 0) }, h: { d: arc([0.06, -0.54, -0.08], [0.06, -0.22, 0.44], Math.max(k, c)), e: [0.3, -1, -0.3] } };
+  },
+  steps: ['Stand tall with feet hip width apart.', 'Dip and jump straight up as high as you can.', 'Pull your knees up toward your chest at the top.', 'Land softly and go straight into the next jump.'],
+  tip: 'Spend as little time on the ground as you can between jumps.',
+});
+cal('high-knees', 'High Knees', {
+  t: ['quads', 'calves'], a: ['core.lower', 'glutes'], eq: 'Bodyweight', lvl: 1, rx: '4 × 20 s', cam: [55, 8], loop: true, dur: 0.72,
+  pose: (u) => {
+    const l = wave(u), r = wave(u + 0.5), sw = sin(2 * PI * u);
+    return { p: [0, 0.955 + 0.02 * Math.abs(sw), 0], r: [4, 0, 0], fL: { w: [0.1, 0.07 + 0.45 * l, 0.22 * l], pitch: 40 * l }, fR: { w: [-0.1, 0.07 + 0.45 * r, 0.22 * r], pitch: 40 * r }, hL: { s: fk(-28 * sw, 85), e: [0.2, -0.3, -1] }, hR: { s: fk(28 * sw, 85), e: [0.2, -0.3, -1] } };
+  },
+  steps: ['Stand tall and start running on the spot.', 'Drive each knee up to hip height.', 'Pump your arms in time with your legs.', 'Stay on the balls of your feet and keep the pace quick.'],
+  tip: 'Stay tall. Leaning back means your knees are coming up higher than your hips can manage.',
+});
+cal('prone-y-raise', 'Prone Y Raise', {
+  t: ['back.upper', 'back.traps'], a: ['shoulders.rear', 'back.lower'], eq: 'Bodyweight', lvl: 1, rx: '3 × 10–12', cam: [125, 22],
+  gear: [MAT(0.15, 2.3)],
+  pose: (t) => ({ p: [0, 0.12, 0], r: [90, 0, 0], sp: [-5 * t, 0, 0], ch: [-9 * t, 0, 0], hd: [-6 - 5 * t, 0, 0], h: { s: mix([0.25, 0.49, 0.03], [0.26, 0.47, -0.15], t), e: [1, 0, -0.3], pn: [0, -1, 0] }, f: { k: [0.03, -0.875, 0] } }),
+  steps: ['Lie face down with your arms overhead in a Y shape, thumbs up.', 'Squeeze your shoulder blades back and down.', 'Lift your arms a few inches off the floor.', 'Pause, then lower slowly.'],
+  tip: 'Keep your neck long and look at the floor.',
+});
+cal('wall-slide', 'Wall Slide', {
+  t: ['back.upper', 'shoulders.rear'], a: ['back.traps', 'shoulders.side'], eq: 'Wall', lvl: 1, rx: '3 × 10–12', cam: [28, 8],
+  gear: [['box', { s: [1.5, 2.1, 0.06], p: [0, 1.05, -0.16], m: 'wall' }]],
+  pose: (t) => stand({ h: { s: mix([0.3, 0.2, -0.03], [0.17, 0.53, -0.03], t), e: [1, -1, -0.2], hw: [0, 1, 0], pn: [0, 0, 1] } }),
+  steps: ['Stand with your back, head and hips against a wall.', 'Raise your arms into a goalpost shape with elbows and wrists on the wall.', 'Slide your arms up overhead without losing contact.', 'Slide back down to the start.'],
+  tip: 'Keep your lower back close to the wall. If your wrists lift off, stop there.',
+});
+cal('dead-bug', 'Dead Bug', {
+  t: ['core.lower', 'core.upper'], a: ['core.obliques'], eq: 'Bodyweight', lvl: 1, rx: '3 × 8 each side', cam: [58, 22], loop: true, dur: 4.4,
+  gear: [MAT(0.1, 2.3)],
+  pose: (u) => {
+    const ph = (u * 2) % 1, d = sin(PI * ph) ** 2, first = u < 0.5;
+    const arm = (k) => ({ s: arc([0.02, 0, 0.55], [0.05, 0.52, 0.15], k), e: [1, 0, -0.3] });
+    const leg = (k) => ({ k: arc([0.01, -0.44, 0.44], [0.02, -0.855, 0.17], k) });
+    return floorLie({ sp: [5, 0, 0], hd: [6, 0, 0], hL: arm(first ? d : 0), hR: arm(first ? 0 : d), fL: leg(first ? 0 : d), fR: leg(first ? d : 0) });
+  },
+  steps: ['Lie on your back with arms straight up and knees bent at 90° over your hips.', 'Press your lower back into the floor.', 'Lower one arm overhead and the opposite leg toward the floor.', 'Return and repeat on the other side.'],
+  tip: 'Only lower as far as you can while keeping your lower back flat.',
+});
+
 // =============================================================== STRETCHES
 const HANG_S = [0.06, -0.555, 0.03];
 const st = (id, name, o) => ex(id, name, { kind: 's', lvl: 1, eq: 'None', ...o });
@@ -946,6 +1010,33 @@ for (const id of ['push-up', 'diamond-push-up', 'chest-dip', 'pull-up', 'chin-up
   'crunch', 'leg-raise', 'hanging-knee-raise', 'reverse-crunch', 'plank', 'mountain-climber', 'bicycle-crunch', 'glute-bridge',
   'donkey-kick', 'step-up', 'wall-sit', 'nordic-curl', 'jump-rope']) byId[id].cal = true;
 export const inKind = (e, kind) => (kind === 'c' ? e.cal || e.kind === 'c' : kind === 's' ? e.kind === 's' : !e.kind);
+
+// Training goals: a curated plan built from the exercises above, across all workout types.
+// Each part is [heading, exercise ids]. muscles are lit on the figure.
+export const GOALS = [
+  { id: 'jump', name: 'Jump Higher', blurb: 'Leg strength plus explosive jump drills', view: 30,
+    muscles: ['quads', 'glutes', 'hamstrings', 'calves'],
+    parts: [['Build strength', ['back-squat', 'bulgarian-split-squat', 'hip-thrust', 'romanian-deadlift', 'single-leg-calf-raise']],
+      ['Train the jump', ['jump-squat', 'box-jump', 'tuck-jump', 'jump-rope']],
+      ['Stay loose', ['hip-flexor-lunge', 'wall-calf-stretch']]] },
+  { id: 'sprint', name: 'Run Faster', blurb: 'Hip drive, hamstrings and a stiff core', view: 150,
+    muscles: ['glutes', 'hamstrings', 'quads', 'calves', 'core'],
+    parts: [['Build strength', ['hip-thrust', 'reverse-lunge', 'step-up', 'single-leg-rdl', 'nordic-curl', 'calf-raise']],
+      ['Speed drills', ['high-knees', 'mountain-climber', 'jump-rope']],
+      ['Stay loose', ['hip-flexor-lunge', 'forward-fold', 'standing-quad-stretch']]] },
+  { id: 'core', name: 'Stronger Core', blurb: 'Bracing, rotation and lower-back support', view: 20,
+    muscles: ['core', 'back.lower'],
+    parts: [['Brace and hold', ['plank', 'side-plank', 'hollow-hold', 'dead-bug', 'bird-dog']],
+      ['Move under control', ['leg-raise', 'hanging-knee-raise', 'bicycle-crunch', 'russian-twist', 'woodchopper']],
+      ['Stay loose', ['cobra', 'cat-cow']]] },
+  { id: 'posture', name: 'Better Posture', blurb: 'Strengthen the upper back, open the chest', view: 160,
+    muscles: ['back.upper', 'back.traps', 'shoulders.rear', 'back.lower', 'core'],
+    parts: [['Strengthen the back', ['face-pull', 'reverse-fly', 'seated-cable-row', 'inverted-row', 'prone-y-raise', 'wall-slide']],
+      ['Support the spine', ['superman', 'bird-dog', 'plank']],
+      ['Open up', ['chest-opener', 'upper-back-stretch', 'neck-tilt', 'hip-flexor-lunge']]] },
+];
+for (const g of GOALS) for (const [, ids] of g.parts) for (const id of ids) if (!byId[id]) throw new Error('Unknown exercise in goal: ' + id);
+export const goalItems = (g, sex) => g.parts.flatMap(([, ids]) => ids.map((id) => byId[id])).filter((e) => !sex || !e.only || e.only === sex);
 
 // An exercise marked only: 'f' or only: 'm' is listed for that figure alone.
 export function listFor(groupId, region, sex, kind) {
