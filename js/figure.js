@@ -355,10 +355,25 @@ export class Figure {
       setBasis(lb.fore, j.el, V().subVectors(j.el, j.wr), front);
       j.fdir.subVectors(j.wr, j.el).normalize();
       const ffront = orth(front, j.fdir);
-      if (a.hc) j.hdir.set(s * a.hc[0], a.hc[1], a.hc[2]).applyQuaternion(cq).normalize();
+      // side-specific arms give world vectors as they are; a shared arm mirrors x for the right side
+      const mx = own ? 1 : s;
+      if (a.hw) j.hdir.set(mx * a.hw[0], a.hw[1], a.hw[2]).normalize();
+      else if (a.hc) j.hdir.set(s * a.hc[0], a.hc[1], a.hc[2]).applyQuaternion(cq).normalize();
       else if (a.wr) j.hdir.copy(j.fdir).multiplyScalar(Math.cos(a.wr * D)).addScaledVector(ffront, Math.sin(a.wr * D)).normalize();
       else j.hdir.copy(j.fdir);
-      setBasis(lb.hand, j.wr, j.hdir.clone().negate(), ffront);
+      // A hand resting on a surface keeps its palm on it instead of turning with the elbow.
+      // pn (world) says which way the palm faces. A hand on the floor lies flat, palm down,
+      // and that eases in as the hand comes down so nothing snaps.
+      let palm = ffront;
+      if (a.pn) palm = V(mx * a.pn[0], a.pn[1], a.pn[2]);
+      else if (a.w && tgt.y < 0.16) {
+        const x = Math.min(1, (0.16 - tgt.y) / 0.1), w = x * x * (3 - 2 * x);
+        const flat = V(j.hdir.x, 0, j.hdir.z);
+        if (flat.lengthSq() < 1e-4) flat.set(0, 0, 1);
+        j.hdir.lerp(flat.normalize(), w).normalize();
+        palm = ffront.clone().lerp(V(0, -1, 0), w);
+      }
+      setBasis(lb.hand, j.wr, j.hdir.clone().negate(), palm);
       j.grip.copy(j.wr).addScaledVector(j.hdir, 0.05);
       lb.delt.position.copy(j.sh).addScaledVector(V().subVectors(j.el, j.sh).normalize(), 0.012);
       lb.delt.quaternion.copy(cq);

@@ -38,6 +38,8 @@ function arc(a, b, t) {
 }
 // Arm by angles: upper arm swung a° forward from hanging, elbow flexed f°. Shoulder space.
 const fk = (a, f, x = 0.02) => [x, -(0.29 * cos(a * D) + 0.27 * cos((a + f) * D)) * 0.995, (0.29 * sin(a * D) + 0.27 * sin((a + f) * D)) * 0.995];
+// Move through a list of points, one arc per leg.
+const path = (pts, t) => { const n = pts.length - 1, x = Math.min(n - 1e-6, Math.max(0, t) * n), i = Math.floor(x); return arc(pts[i], pts[i + 1], x - i); };
 const bump = (x) => { x = ((x % 1) + 1) % 1; return x < 0.5 ? sin(PI * x * 2) ** 2 : 0; };
 const wave = (u) => 0.5 - 0.5 * cos(2 * PI * u);
 
@@ -50,11 +52,11 @@ function plank(shY, ankZ = -0.92, ankY = 0.17) {
   const len = 0.875 + 0.46, a = Math.asin((shY - ankY) / len);
   return { p: [0, ankY + 0.875 * sin(a), ankZ + 0.875 * cos(a)], r: [90 - a / D, 0, 0], f: { k: [0, -0.875, 0] }, shZ: ankZ + len * cos(a) };
 }
-function pushup(t, { x = 0.27, hy = 0.03, top = 0.575, bot = 0.2, e = [0.7, -1, -0.3] } = {}) {
+function pushup(t, { x = 0.27, hy = 0.03, top = 0.575, bot = 0.2, e = [0.7, -1, -0.3], hx = {} } = {}) {
   const P = plank(mix(top, bot, t));
-  return { ...P, h: { w: [x, hy, plank(top).shZ + 0.01], hc: [0, 1, 0], e }, hd: [-18, 0, 0] };
+  return { ...P, h: { w: [x, hy, plank(top).shZ + 0.01], hc: [0, 1, 0], e, ...hx }, hd: [-18, 0, 0] };
 }
-const HANG = { w: [0.33, 2.25, 0], e: [1, -1, -0.2] };
+const HANG = { w: [0.33, 2.25, 0], e: [1, -1, -0.2], hw: [0, 1, 0], pn: [0, 0, 1] };
 const BENT = { p: [0, 0.86, -0.15], r: [62, 0, 0], f: { w: [0.13, 0.07, 0] }, hd: [-30, 0, 0] };
 const EARS = { s: [-0.06, 0.2, 0.02], e: [1, 0.2, 0.3] };
 
@@ -158,14 +160,14 @@ ex('diamond-push-up', 'Diamond Push-Up', {
 ex('deep-db-push-up', 'Dumbbell Deep Push-Up', {
   t: ['chest.inner', 'chest.mid'], a: ['triceps', 'shoulders.front'], eq: 'Two dumbbells', lvl: 2, rx: '3 × 8–15', cam: [70, 14],
   gear: [MAT(-0.2, 2.1), DB({ grip: 'neutral', scale: 1.2 })],
-  pose: (t) => pushup(t, { x: 0.25, hy: 0.14, top: 0.685, bot: 0.24 }),
+  pose: (t) => pushup(t, { x: 0.25, hy: 0.17, top: 0.685, bot: 0.24, hx: { hw: [0, -1, 0], pn: [-1, 0, 0] } }),
   steps: ['Set two dumbbells on the floor shoulder-width apart and grip the handles.', 'Get into a push-up position with a straight body.', 'Lower your chest below the level of your hands.', 'Press back up and squeeze your chest together.'],
   tip: 'Hex dumbbells are best because they will not roll.',
 });
 ex('chest-dip', 'Chest Dip', {
   t: ['chest.lower'], a: ['triceps', 'shoulders.front'], eq: 'Dip bars', lvl: 2, rx: '3 × 6–12', cam: [50, 8],
   gear: [['dipbars', {}]],
-  pose: (t) => ({ p: mix([0, 1.245, -0.12], [0, 0.955, -0.17], t), r: [mix(15, 26, t), 0, 0], h: { w: [0.29, 1.15, 0], e: [0.2, -0.2, -1] }, f: { k: [0, -0.6, -0.42] }, hd: [-10, 0, 0] }),
+  pose: (t) => ({ p: mix([0, 1.245, -0.12], [0, 0.955, -0.17], t), r: [mix(15, 26, t), 0, 0], h: { w: [0.29, 1.15, 0], e: [0.2, -0.2, -1], hw: [0, 0, 1], pn: [0, -1, 0] }, f: { k: [0, -0.6, -0.42] }, hd: [-10, 0, 0] }),
   steps: ['Support yourself on the bars with arms straight.', 'Lean your torso forward and tuck your legs behind you.', 'Lower until your shoulders are just below your elbows.', 'Press back up without locking out hard.'],
   tip: 'The forward lean is what makes this a chest exercise instead of triceps.',
 });
@@ -209,7 +211,7 @@ ex('pull-up', 'Pull-Up', {
 ex('chin-up', 'Chin-Up', {
   t: ['back.lats', 'biceps'], a: ['back.upper', 'forearms'], eq: 'Pull-up bar', lvl: 2, rx: '3 × 5–10', cam: [35, 6],
   gear: [['rack', {}]],
-  pose: (t) => ({ p: mix([0, 1.25, 0], [0, 1.675, -0.14], t), r: [mix(0, -8, t), 0, 0], h: { w: [0.17, 2.25, 0], e: [0.25, -1, 0.5] }, f: { k: [0, -0.72, -0.38] }, hd: [mix(0, -12, t), 0, 0] }),
+  pose: (t) => ({ p: mix([0, 1.25, 0], [0, 1.675, -0.14], t), r: [mix(0, -8, t), 0, 0], h: { w: [0.17, 2.25, 0], e: [0.25, -1, 0.5], hw: [0, 1, 0], pn: [0, 0, -1] }, f: { k: [0, -0.72, -0.38] }, hd: [mix(0, -12, t), 0, 0] }),
   steps: ['Grip the bar with palms facing you, shoulder-width apart.', 'Hang with arms straight.', 'Pull up until your chin is over the bar, elbows in front of you.', 'Lower slowly to a full hang.'],
   tip: 'The underhand grip brings the biceps in more than a pull-up does.',
 });
@@ -419,7 +421,7 @@ ex('close-grip-bench', 'Close-Grip Bench Press', {
 ex('bench-dip', 'Bench Dip', {
   t: ['triceps'], a: ['chest.lower', 'shoulders.front'], eq: 'Bench', lvl: 1, rx: '3 × 10–15', cam: [65, 10],
   gear: [['benchX', { z: -0.27 }]],
-  pose: (t) => ({ p: mix([0, 0.56, 0.06], [0, 0.33, 0.08], t), r: [-8, 0, 0], h: { w: [0.21, 0.47, -0.14], e: [0.1, 0, -1] }, f: { w: [0.1, 0.09, 0.76], flat: false } }),
+  pose: (t) => ({ p: mix([0, 0.56, 0.06], [0, 0.33, 0.08], t), r: [-8, 0, 0], h: { w: [0.21, 0.47, -0.14], e: [0.1, 0, -1], hw: [0, 0, 1], pn: [0, -1, 0] }, f: { w: [0.1, 0.09, 0.76], flat: false } }),
   steps: ['Sit on the edge of a bench with hands beside your hips.', 'Slide forward so your hips are off the bench, legs out in front.', 'Bend your elbows to lower your hips toward the floor.', 'Press back up until your arms are straight.'],
   tip: 'Keep your back close to the bench and stop at a 90° elbow bend.',
 });
@@ -706,14 +708,14 @@ cal('decline-push-up', 'Decline Push-Up', {
 cal('incline-push-up', 'Incline Push-Up', {
   t: ['chest.lower'], a: ['chest.mid', 'triceps'], eq: 'Bench or chair', lvl: 1, rx: '3 × 10–15', cam: [70, 10],
   gear: [['benchX', { z: 0.2 }]],
-  pose: (t) => { const P = plank(mix(0.98, 0.68, t)); return { ...P, h: { w: [0.27, 0.48, plank(0.98).shZ + 0.02], hc: [0, 1, 0], e: [0.7, -1, -0.3] }, hd: [-14, 0, 0] }; },
+  pose: (t) => { const P = plank(mix(0.98, 0.68, t)); return { ...P, h: { w: [0.27, 0.48, plank(0.98).shZ + 0.02], hw: [0, 0, 1], pn: [0, -1, 0], e: [0.7, -1, -0.3] }, hd: [-14, 0, 0] }; },
   steps: ['Place your hands on the edge of a bench, a little wider than your shoulders.', 'Walk your feet back until your body is straight.', 'Lower your chest to the bench.', 'Press back up.'],
   tip: 'The easiest push-up variation. Lower the surface as you get stronger.',
 });
 cal('inverted-row', 'Inverted Row', {
   t: ['back.upper', 'back.lats'], a: ['biceps', 'shoulders.rear'], eq: 'Low bar or sturdy table', lvl: 1, rx: '3 × 8–12', cam: [60, 10],
   gear: [['rack', { y: 1.02 }]],
-  pose: (t) => { const a = mix(17, 36, t) * D; return { p: [0, 0.08 + 0.875 * sin(a), 1.17 - 0.875 * cos(a)], r: [a / D - 90, 0, 0], f: { k: [0, -0.875, 0] }, h: { w: [0.3, 1.02, 0], e: [1, -0.4, -0.5] }, hd: [8, 0, 0] }; },
+  pose: (t) => { const a = mix(17, 36, t) * D; return { p: [0, 0.08 + 0.875 * sin(a), 1.17 - 0.875 * cos(a)], r: [a / D - 90, 0, 0], f: { k: [0, -0.875, 0] }, h: { w: [0.3, 1.02, 0], e: [1, -0.4, -0.5], hw: [0, 1, 0], pn: [0, 0, 1] }, hd: [8, 0, 0] }; },
   steps: ['Lie under a bar set at about hip height and grip it just wider than your shoulders.', 'Straighten your body with your heels on the floor.', 'Pull your chest up to the bar, squeezing your shoulder blades together.', 'Lower until your arms are straight.'],
   tip: 'Bend your knees and plant your feet to make it easier.',
 });
@@ -722,7 +724,7 @@ cal('shoulder-tap', 'Plank Shoulder Tap', {
   gear: [MAT(-0.2, 2.1)],
   pose: (u) => {
     const P = plank(0.575), ph = (u * 2) % 1, d = sin(PI * ph) ** 2, left = u < 0.5;
-    const hand = (s) => ({ w: mix([s * 0.27, 0.03, P.shZ + 0.01], [-s * 0.13, 0.5, P.shZ + 0.02], (s > 0) === left ? d : 0), hc: [0, 1, 0], e: [0.7, -1, -0.3] });
+    const hand = (s) => { const k = (s > 0) === left ? d : 0; return { w: mix([s * 0.27, 0.03, P.shZ + 0.01], [-s * 0.13, 0.5, P.shZ + 0.02], k), hw: mix([0, 0, 1], [-s * 0.8, 0.5, 0.3], k), pn: mix([0, -1, 0], [-s, 0.6, 0], k), e: [0.7, -1, -0.3] }; };
     return { ...P, hL: hand(1), hR: hand(-1), hd: [-18, 0, 0] };
   },
   steps: ['Start in a high plank with your feet a little wider than your hips.', 'Lift one hand and tap the opposite shoulder.', 'Put it back down and repeat with the other hand.', 'Keep your hips from rocking side to side.'],
@@ -803,7 +805,7 @@ cal('bw-calf-raise', 'Bodyweight Calf Raise', {
 cal('bird-dog', 'Bird Dog', {
   t: ['back.lower', 'glutes'], a: ['core', 'shoulders.rear'], eq: 'Bodyweight', lvl: 1, rx: '3 × 8–10 each side', cam: [-70, 12],
   gear: [MAT(0.15, 2.2)],
-  pose: (t) => ({ p: [0, 0.53, 0], r: [86, 0, 0], hd: [-22, 0, 0], hR: { w: [-0.2, 0.03, 0.46], hc: [0, 1, 0] }, hL: { w: mix([0.2, 0.03, 0.46], [0.2, 0.58, 1.0], t), hc: [0, 1, 0], e: [1, 0, -0.5] }, fL: { k: [0, -0.44, 0.44] }, fR: { k: arc([0, -0.44, 0.44], [0, -0.875, -0.02], t), n: mix([0, 0.35, 1], [0, 0.2, 1], t) } }),
+  pose: (t) => ({ p: [0, 0.53, 0], r: [86, 0, 0], hd: [-22, 0, 0], hR: { w: [-0.2, 0.03, 0.46], hc: [0, 1, 0] }, hL: { w: mix([0.2, 0.03, 0.46], [0.2, 0.58, 1.0], t), hw: [0, 0, 1], pn: [0, -1, 0], e: [1, 0, -0.5] }, fL: { k: [0, -0.44, 0.44] }, fR: { k: arc([0, -0.44, 0.44], [0, -0.875, -0.02], t), n: mix([0, 0.35, 1], [0, 0.2, 1], t) } }),
   steps: ['Start on all fours with a flat back.', 'Reach one arm forward and the opposite leg straight back.', 'Hold for a second with your hips level.', 'Return and repeat, then switch sides.'],
   tip: 'Imagine balancing a glass of water on your lower back.',
 });
@@ -832,7 +834,7 @@ st('cross-body-shoulder', 'Cross-Body Shoulder Stretch', {
 });
 st('overhead-triceps-stretch', 'Overhead Triceps Stretch', {
   t: ['triceps'], a: ['back.lats', 'shoulders.rear'], rx: '2 × 30 s each side', cam: [150, 10],
-  pose: (t) => { const u = Math.min(1, t * 1.6), v = Math.max(0, (t - 0.3) / 0.7); return stand({ hR: { s: u < 0.5 ? arc(HANG_S, [0.3, 0.1, 0.2], u * 2) : arc([0.3, 0.1, 0.2], [-0.13, 0.13, -0.1], u * 2 - 1), e: [0.3, 1, 0.1] }, hL: { s: v < 0.5 ? arc(HANG_S, [0.2, 0.1, 0.3], v * 2) : arc([0.2, 0.1, 0.3], [-0.31, 0.3, -0.02], v * 2 - 1), e: [1, 0.6, 0.4] } }); },
+  pose: (t) => { const u = Math.min(1, t * 1.5), v = Math.max(0, (t - 0.3) / 0.7); return stand({ hR: { s: path([HANG_S, [0.3, 0.1, 0.25], [0.08, 0.52, 0.08], [-0.12, 0.2, -0.12]], u), e: [0.4, 1, 0.6], pn: mix([1, 0, 0], [0.3, -0.2, 1], u) }, hL: { s: path([HANG_S, [0.2, 0.1, 0.3], [-0.05, 0.45, 0.15], [-0.31, 0.3, -0.02]], v), e: [1, 0.6, 0.4], pn: mix([-1, 0, 0], [0, -1, 0.2], v) } }); },
   steps: ['Raise one arm and bend the elbow so your hand drops behind your head.', 'Take hold of that elbow with your other hand.', 'Gently pull the elbow toward the middle.', 'Hold, then switch arms.'],
   tip: 'Keep your head up and avoid arching your lower back.',
 });
@@ -863,7 +865,7 @@ st('side-reach', 'Overhead Side Reach', {
 st('childs-pose', 'Child\'s Pose', {
   t: ['back.lats', 'back.lower'], a: ['shoulders.rear', 'glutes'], rx: '2 × 30–60 s', cam: [70, 16],
   gear: [MAT(0.35, 1.9)],
-  pose: (t) => ({ p: mix([0, 0.2, 0], [0, 0.19, 0], t), r: [78 * t, 0, 0], sp: [9 * t, 0, 0], ch: [7 * t, 0, 0], hd: [12 * t, 0, 0], f: { w: [0.1, 0.06, -0.02], flat: false, n: [0, 1, 1], point: 70 }, h: { w: mix([0.15, 0.34, 0.26], [0.16, 0.03, 0.92], t), hc: [0, 1, 0], e: [1, 0, -0.3] } }),
+  pose: (t) => ({ p: mix([0, 0.2, 0], [0, 0.19, 0], t), r: [78 * t, 0, 0], sp: [9 * t, 0, 0], ch: [7 * t, 0, 0], hd: [12 * t, 0, 0], f: { w: [0.1, 0.06, -0.02], flat: false, n: [0, 1, 1], point: 70 }, h: { w: mix([0.15, 0.34, 0.26], [0.16, 0.03, 0.92], t), hw: [0, 0, 1], pn: [0, -1, 0], e: [1, 0, -0.3] } }),
   steps: ['Kneel and sit back on your heels.', 'Fold forward and walk your hands out in front of you.', 'Let your chest sink toward your thighs and your forehead toward the floor.', 'Hold and breathe slowly.'],
   tip: 'Widen your knees to make room for your chest if it feels cramped.',
 });
@@ -924,7 +926,7 @@ st('seated-forward-fold', 'Seated Forward Fold', {
 st('wall-calf-stretch', 'Wall Calf Stretch', {
   t: ['calves'], a: [], eq: 'Wall', rx: '2 × 30 s each side', cam: [-70, 6],
   gear: [['box', { s: [1.5, 2, 0.06], p: [0, 1, 0.8], m: 'wall' }]],
-  pose: (t) => ({ p: mix([0, 0.84, 0.04], [0, 0.82, 0.13], t), r: [mix(8, 15, t), 0, 0], hd: [-8, 0, 0], fL: { w: [0.1, 0.07, 0.4] }, fR: { w: [-0.1, 0.07, -0.25] }, h: { w: [0.2, 1.3, 0.76], hc: [0, 1, 0], e: [0.6, -1, -0.2] } }),
+  pose: (t) => ({ p: mix([0, 0.84, 0.04], [0, 0.82, 0.13], t), r: [mix(8, 15, t), 0, 0], hd: [-8, 0, 0], fL: { w: [0.1, 0.07, 0.4] }, fR: { w: [-0.1, 0.07, -0.25] }, h: { w: [0.2, 1.3, 0.76], hw: [0, 1, 0], pn: [0, 0, 1], e: [0.6, -1, -0.2] } }),
   steps: ['Stand facing a wall with your hands on it at chest height.', 'Step one foot back and keep that leg straight.', 'Press the back heel into the floor and lean your hips toward the wall.', 'Hold, then switch legs.'],
   tip: 'Bend the back knee slightly to move the stretch lower in the calf.',
 });
