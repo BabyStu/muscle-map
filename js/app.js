@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Figure } from './figure.js';
 import { makeGear } from './gear.js';
-import { GROUPS, EXERCISES, MUSCLE_NAMES, byId, listFor } from './exercises.js';
+import { GROUPS, EXERCISES, MUSCLE_NAMES, byId, listFor, inKind } from './exercises.js';
 
 const $ = (s) => document.querySelector(s);
 const D = Math.PI / 180;
@@ -66,7 +66,13 @@ let fig = figs[sex];
 figs[sex === 'm' ? 'f' : 'm'].group.visible = false;
 let lastHL = [[], []];
 function hl(primary, secondary) { lastHL = [primary, secondary]; fig.highlight(primary, secondary); }
-const list = (gid, region) => listFor(gid, region, sex);
+const KINDS = [['w', 'Weights'], ['c', 'Calisthenics'], ['s', 'Stretches']];
+const KIND_NOUN = { w: 'weight exercises', c: 'calisthenics exercises', s: 'stretches' };
+let kind = 'w';
+try { kind = localStorage.getItem('mm-kind') || 'w'; } catch (e) { /* private mode */ }
+if (params.get('kind')) kind = params.get('kind');
+if (!KIND_NOUN[kind]) kind = 'w';
+const list = (gid, region) => listFor(gid, region, sex, kind);
 const gearGroup = new THREE.Group();
 scene.add(gearGroup);
 let gear = [];
@@ -117,7 +123,7 @@ const state = { ex: null, time: 0, playing: true, speed: 1 };
 const ease = (x) => x * x * (3 - 2 * x);
 function phase(ex, time) {
   if (ex.loop) return (time / (ex.dur || 2.4)) % 1;
-  const [a, h1, b, h2] = ex.tempo || [1.15, 0.25, 1.4, 0.3];
+  const [a, h1, b, h2] = ex.tempo || (ex.kind === 's' ? [1.6, 3, 1.4, 0.6] : [1.15, 0.25, 1.4, 0.3]);
   let x = time % (a + h1 + b + h2);
   if (x < a) return ease(x / a);
   x -= a; if (x < h1) return 1;
@@ -272,6 +278,24 @@ function head(title, eyebrow, back) {
   b.setAttribute('aria-label', 'Figure: ' + (sex === 'f' ? 'woman' : 'man') + '. Tap to switch.');
 }
 $('#sex').addEventListener('click', () => setSex(sex === 'f' ? 'm' : 'f'));
+const kindSel = $('#kind');
+kindSel.innerHTML = KINDS.map(([id, nm]) => `<option value="${id}">${nm}</option>`).join('');
+kindSel.value = kind;
+function setKind(next, quiet) {
+  kind = next;
+  kindSel.value = kind;
+  try { localStorage.setItem('mm-kind', kind); } catch (e) { /* private mode */ }
+  if (quiet) return;
+  // On an exercise that is not part of the new type, fall back to that muscle's list.
+  const h = location.hash.split('/');
+  if (h[1] === 'x' && byId[h[2]] && !inKind(byId[h[2]], kind)) {
+    location.hash = '#/m/' + (G[h[3]] ? h[3] : byId[h[2]].t[0].split('.')[0]);
+    return;
+  }
+  keepView = true;
+  route();
+}
+kindSel.addEventListener('change', () => setKind(kindSel.value));
 
 function showHome() {
   app.dataset.screen = 'home';
@@ -287,7 +311,7 @@ function showHome() {
     controls.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b));
   }));
   panel.innerHTML = '<p class="label">Tap a muscle on the figure or pick a group</p><div class="grid">' +
-    GROUPS.map((g) => `<a class="tile" href="#/m/${g.id}">${esc(g.name)}<small>${list(g.id).length}</small></a>`).join('') + '</div>';
+    GROUPS.map((g) => { const n = list(g.id).length; return `<a class="tile${n ? '' : ' empty'}" href="#/m/${g.id}">${esc(g.name)}<small>${n}</small></a>`; }).join('') + '</div>';
   panel.scrollTop = 0;
 }
 
@@ -317,8 +341,10 @@ function showMuscle(gid, region) {
       `<a class="chip" href="#/m/${gid}${id ? '/' + id : ''}" aria-current="${(id || undefined) === region}">${esc(nm)}</a>`).join('') + '</nav>'
     : '';
   panel.innerHTML = chips +
-    `<p class="count">${items.length} exercise${items.length === 1 ? '' : 's'}</p><ul class="list">` +
-    items.map((e) => `<li><a class="row" href="#/x/${e.id}/${gid}${region ? '/' + region : ''}"><div><b>${esc(e.name)}</b><span>${esc(e.eq)} · ${LEVEL[e.lvl]}</span></div>${ICON.chev}</a></li>`).join('') +
+    (items.length
+      ? `<p class="count">${items.length} ${kind === 's' ? 'stretch' + (items.length === 1 ? '' : 'es') : 'exercise' + (items.length === 1 ? '' : 's')}</p><ul class="list">`
+      : `<p class="count">No ${KIND_NOUN[kind]} for this ${region ? 'area' : 'muscle'} yet. Try another type from the menu at the top.</p><ul class="list">`) +
+    items.map((e) => `<li><a class="row" href="#/x/${e.id}/${gid}${region ? '/' + region : ''}"><div><b>${esc(e.name)}</b><span>${e.kind === 's' ? 'Hold ' + esc(e.rx) : esc(e.eq) + ' · ' + LEVEL[e.lvl]}</span></div>${ICON.chev}</a></li>`).join('') +
     '</ul>';
   panel.scrollTop = 0;
   const cur = panel.querySelector('.chip[aria-current="true"]'), nav = panel.querySelector('.chips');
@@ -329,6 +355,7 @@ function showExercise(id, gid, region) {
   const ex = byId[id];
   const g = G[gid] || G[ex.t[0].split('.')[0]];
   if (ex.only && ex.only !== sex) { location.replace('#/m/' + g.id); return; }
+  if (!inKind(ex, kind)) setKind(ex.kind || 'w', true);
   if (region && !g.regions.some((r) => r[0] === region)) region = undefined;
   const ctx = `${g.id}${region ? '/' + region : ''}`;
   app.dataset.screen = 'exercise';
@@ -358,7 +385,7 @@ function showExercise(id, gid, region) {
   const tag = (m, sec) => `<span class="tag${sec ? ' sec' : ''}"><i></i>${esc(MUSCLE_NAMES[m] || m)}</span>`;
   panel.innerHTML =
     `<div class="tags">${ex.t.map((m) => tag(m)).join('')}${(ex.a || []).map((m) => tag(m, true)).join('')}</div>` +
-    `<div class="facts"><div class="fact"><span>Sets × reps</span><b>${esc(ex.rx)}</b></div><div class="fact"><span>Equipment</span><b>${esc(ex.eq)}</b></div></div>` +
+    `<div class="facts"><div class="fact"><span>${ex.kind === 's' ? 'Hold' : 'Sets × reps'}</span><b>${esc(ex.rx)}</b></div><div class="fact"><span>Equipment</span><b>${esc(ex.eq)}</b></div></div>` +
     `<p class="label">How to do it</p><ol class="steps">${ex.steps.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>` +
     `<div class="tip"><b>Tip</b>${esc(ex.tip)}</div>` +
     `<nav class="pn"><a class="prev" ${prev ? `href="#/x/${prev.id}/${ctx}"` : 'aria-disabled="true"'}><span>Previous</span><b>${prev ? esc(prev.name) : ''}</b></a>` +
@@ -417,7 +444,7 @@ function sheet(which) {
     return;
   }
   const from = +(params.get('from') || 0), n = +(params.get('n') || 99);
-  const shots = (G[which] ? listFor(which) : EXERCISES).slice(from, from + n);
+  const shots = (G[which] ? listFor(which) : EXERCISES).filter((e) => !params.get('kind') || (e.kind || 'w') === params.get('kind')).slice(from, from + n);
   const alt = params.get('alt');
   for (const ex of shots) {
     setExercise(ex);

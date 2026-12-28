@@ -684,9 +684,268 @@ ex('jump-rope', 'Jump Rope', {
   tip: 'Small, quick hops. Your heels should barely touch the floor.',
 });
 
+// =============================================================== CALISTHENICS (bodyweight only)
+const HIPS = { s: [-0.02, -0.38, 0.05], e: [1, -0.2, -0.7] };
+const SIDES = { d: [0.07, -0.555, 0.02] };
+const cal = (id, name, o) => ex(id, name, { kind: 'c', ...o });
+
+cal('wide-push-up', 'Wide Push-Up', {
+  t: ['chest.mid'], a: ['chest.inner', 'shoulders.front', 'triceps'], eq: 'Bodyweight', lvl: 1, rx: '3 × 8–15', cam: [55, 18],
+  gear: [MAT(-0.2, 2.1)],
+  pose: (t) => pushup(t, { x: 0.42, top: 0.5, bot: 0.19, e: [1, -0.5, -0.1] }),
+  steps: ['Start in a high plank with your hands about one and a half shoulder widths apart.', 'Lower your chest between your hands with elbows travelling out to the sides.', 'Stop just above the floor.', 'Press back up without letting your hips sag.'],
+  tip: 'The wide hand position shortens the range, so go slowly and pause at the bottom.',
+});
+cal('decline-push-up', 'Decline Push-Up', {
+  t: ['chest.upper'], a: ['shoulders.front', 'triceps'], eq: 'Bench or chair', lvl: 2, rx: '3 × 8–12', cam: [70, 12],
+  gear: [['benchX', { z: -0.98 }]],
+  pose: (t) => { const P = plank(mix(0.6, 0.24, t), -0.92, 0.55); return { ...P, h: { w: [0.27, 0.03, plank(0.6, -0.92, 0.55).shZ + 0.01], hc: [0, 1, 0], e: [0.7, -1, -0.3] }, hd: [-14, 0, 0] }; },
+  steps: ['Put your toes on a bench and your hands on the floor under your shoulders.', 'Brace so your body is one straight line.', 'Lower your chest toward the floor.', 'Press back up to straight arms.'],
+  tip: 'The higher your feet, the more the upper chest and shoulders take over.',
+});
+cal('incline-push-up', 'Incline Push-Up', {
+  t: ['chest.lower'], a: ['chest.mid', 'triceps'], eq: 'Bench or chair', lvl: 1, rx: '3 × 10–15', cam: [70, 10],
+  gear: [['benchX', { z: 0.2 }]],
+  pose: (t) => { const P = plank(mix(0.98, 0.68, t)); return { ...P, h: { w: [0.27, 0.48, plank(0.98).shZ + 0.02], hc: [0, 1, 0], e: [0.7, -1, -0.3] }, hd: [-14, 0, 0] }; },
+  steps: ['Place your hands on the edge of a bench, a little wider than your shoulders.', 'Walk your feet back until your body is straight.', 'Lower your chest to the bench.', 'Press back up.'],
+  tip: 'The easiest push-up variation. Lower the surface as you get stronger.',
+});
+cal('inverted-row', 'Inverted Row', {
+  t: ['back.upper', 'back.lats'], a: ['biceps', 'shoulders.rear'], eq: 'Low bar or sturdy table', lvl: 1, rx: '3 × 8–12', cam: [60, 10],
+  gear: [['rack', { y: 1.02 }]],
+  pose: (t) => { const a = mix(17, 36, t) * D; return { p: [0, 0.08 + 0.875 * sin(a), 1.17 - 0.875 * cos(a)], r: [a / D - 90, 0, 0], f: { k: [0, -0.875, 0] }, h: { w: [0.3, 1.02, 0], e: [1, -0.4, -0.5] }, hd: [8, 0, 0] }; },
+  steps: ['Lie under a bar set at about hip height and grip it just wider than your shoulders.', 'Straighten your body with your heels on the floor.', 'Pull your chest up to the bar, squeezing your shoulder blades together.', 'Lower until your arms are straight.'],
+  tip: 'Bend your knees and plant your feet to make it easier.',
+});
+cal('shoulder-tap', 'Plank Shoulder Tap', {
+  t: ['shoulders.front', 'core.obliques'], a: ['core.upper', 'triceps'], eq: 'Bodyweight', lvl: 1, rx: '3 × 10 each side', cam: [55, 16], loop: true, dur: 3.2,
+  gear: [MAT(-0.2, 2.1)],
+  pose: (u) => {
+    const P = plank(0.575), ph = (u * 2) % 1, d = sin(PI * ph) ** 2, left = u < 0.5;
+    const hand = (s) => ({ w: mix([s * 0.27, 0.03, P.shZ + 0.01], [-s * 0.13, 0.5, P.shZ + 0.02], (s > 0) === left ? d : 0), hc: [0, 1, 0], e: [0.7, -1, -0.3] });
+    return { ...P, hL: hand(1), hR: hand(-1), hd: [-18, 0, 0] };
+  },
+  steps: ['Start in a high plank with your feet a little wider than your hips.', 'Lift one hand and tap the opposite shoulder.', 'Put it back down and repeat with the other hand.', 'Keep your hips from rocking side to side.'],
+  tip: 'Wider feet make it easier to stay level.',
+});
+cal('hollow-hold', 'Hollow Body Hold', {
+  t: ['core.upper', 'core.lower'], a: [], eq: 'Bodyweight', lvl: 2, rx: '3 × 20–40 s', cam: [68, 16], loop: true, dur: 4,
+  gear: [MAT(0.1, 2.3)],
+  pose: (u) => { const w = 0.01 * sin(2 * PI * u); return { p: [0, 0.12, 0], r: [-90, 0, 0], sp: [15, 0, 0], ch: [13, 0, 0], hd: [8, 0, 0], h: { s: [0.04, 0.52, 0.12 + w], e: [1, 0, 0.3] }, f: { k: [0.02, -0.82, 0.3 + w] } }; },
+  steps: ['Lie on your back and press your lower back into the floor.', 'Lift your shoulders and legs a little off the floor.', 'Reach your arms past your head.', 'Hold the banana shape without letting your lower back lift.'],
+  tip: 'Too hard? Bend your knees or bring your arms to your sides.',
+});
+cal('flutter-kick', 'Flutter Kicks', {
+  t: ['core.lower'], a: ['quads'], eq: 'Bodyweight', lvl: 1, rx: '3 × 30 s', cam: [68, 16], loop: true, dur: 0.9,
+  gear: [MAT(0.3, 2.1)],
+  pose: (u) => floorLie({ sp: [6, 0, 0], hd: [10, 0, 0], h: { w: [0.2, 0.04, 0.1], e: [0.6, 0, -1] }, fL: { k: arc([0.02, -0.865, 0.12], [0.02, -0.8, 0.36], wave(u)) }, fR: { k: arc([0.02, -0.865, 0.12], [0.02, -0.8, 0.36], wave(u + 0.5)) } }),
+  steps: ['Lie on your back with your hands under your hips.', 'Lift both legs a few inches off the floor.', 'Kick them up and down in small, quick alternating beats.', 'Keep your lower back pressed down.'],
+  tip: 'Raise your legs higher if your lower back starts to arch.',
+});
+cal('v-up', 'V-Up', {
+  t: ['core.upper', 'core.lower'], a: [], eq: 'Bodyweight', lvl: 3, rx: '3 × 8–12', cam: [68, 14],
+  gear: [MAT(0.1, 2.3)],
+  pose: (t) => ({ p: [0, 0.115, 0], r: [-90 + 36 * t, 0, 0], sp: [14 * t, 0, 0], ch: [8 * t, 0, 0], hd: [6, 0, 0], h: { s: arc([0.04, 0.54, 0.06], [0.03, -0.02, 0.55], t), e: [1, 0, 0.3] }, f: { k: arc([0.02, -0.875, 0.04], [0.02, -0.38, 0.79], t) } }),
+  steps: ['Lie flat with your arms stretched past your head.', 'Lift your legs and upper body at the same time.', 'Reach your hands toward your toes at the top.', 'Lower back down under control.'],
+  tip: 'Keep your legs as straight as you can. Bend them slightly if you need to.',
+});
+cal('side-plank', 'Side Plank', {
+  t: ['core.obliques'], a: ['shoulders.side', 'glutes'], eq: 'Bodyweight', lvl: 1, rx: '3 × 20–40 s each side', cam: [10, 12], loop: true, dur: 4,
+  pose: (u) => { const y = 0.4 + 0.004 * sin(2 * PI * u); return { p: [0, y, 0], r: [0, 0, 70], f: { k: [0, -0.875, 0] }, hR: { w: [-0.5, 0.04, 0.27], e: [0.94, -0.34, 0], hc: [0, 0, 1] }, hL: { s: [0.03, -0.4, 0.06], e: [1, -0.2, -0.6] } }; },
+  steps: ['Lie on your side with your elbow under your shoulder and feet stacked.', 'Lift your hips until your body is a straight line.', 'Hold, keeping your hips from dropping.', 'Switch sides.'],
+  tip: 'Drop your bottom knee to the floor for an easier version.',
+});
+cal('single-leg-bridge', 'Single-Leg Glute Bridge', {
+  t: ['glutes'], a: ['hamstrings', 'core.lower'], eq: 'Bodyweight', lvl: 2, rx: '3 × 10–12 each', cam: [-68, 14],
+  gear: [MAT(0.05, 1.9)],
+  pose: (t) => ({ p: mix([0, 0.115, 0], [0, 0.3, -0.02], t), r: [mix(-90, -112, t), 0, 0], fL: { w: [0.14, 0.07, 0.46] }, fR: { k: mix([0, -0.8, 0.35], [0, -0.86, 0.14], t) }, h: { w: [0.32, 0.04, -0.05], e: [0.6, 0, -1] } }),
+  steps: ['Lie on your back with one foot flat and the other leg straight out.', 'Drive through the planted heel to lift your hips.', 'Squeeze your glute at the top with hips level.', 'Lower slowly and repeat, then switch legs.'],
+  tip: 'Keep both hip bones pointing at the ceiling.',
+});
+cal('air-squat', 'Bodyweight Squat', {
+  t: ['quads', 'glutes'], a: ['hamstrings', 'core'], eq: 'Bodyweight', lvl: 1, rx: '3 × 15–20', cam: [48, 8],
+  pose: (t) => ({ p: mix([0, 0.945, 0], [0, 0.5, -0.2], t), r: [mix(2, 32, t), 0, 0], hd: [-20 * t, 0, 0], f: { w: [0.18, 0.07, 0], n: [0.3, 0.35, 1] }, h: { d: arc([0.05, -0.55, 0.03], [0.02, 0.0, 0.54], t), e: [0.3, -1, -0.3] } }),
+  steps: ['Stand with your feet shoulder width apart, toes turned out slightly.', 'Sit back and down, reaching your arms forward for balance.', 'Go until your thighs are at least level with the floor.', 'Stand back up by driving through your whole foot.'],
+  tip: 'Keep your heels down and your knees tracking over your toes.',
+});
+cal('jump-squat', 'Jump Squat', {
+  t: ['quads', 'glutes'], a: ['calves', 'hamstrings'], eq: 'Bodyweight', lvl: 2, rx: '3 × 8–12', cam: [48, 8], loop: true, dur: 1.7,
+  pose: (u) => {
+    const d = u < 0.45 ? sin(PI * u / 0.9) ** 2 : u < 0.6 ? cos(((u - 0.45) / 0.15) * PI / 2) ** 2 : u > 0.9 ? 0.18 * sin(PI * (u - 0.9) / 0.1) : 0;
+    const j = u > 0.58 && u < 0.9 ? sin(PI * (u - 0.58) / 0.32) : 0, y = 0.17 * j;
+    return { p: [0, 0.945 - 0.445 * d + y, -0.2 * d], r: [2 + 30 * d, 0, 0], hd: [-18 * d, 0, 0], f: { w: [0.18, 0.07 + y + 0.03 * j, 0], n: [0.3, 0.35, 1], pitch: 38 * j }, h: { d: arc([0.06, -0.54, -0.1], [0.02, 0.0, 0.54], d), e: [0.3, -1, -0.3] } };
+  },
+  steps: ['Drop into a squat with your arms reaching forward.', 'Explode upward and leave the floor.', 'Land softly on the balls of your feet.', 'Sink straight into the next squat.'],
+  tip: 'A quiet landing means your legs are absorbing the impact properly.',
+});
+cal('bw-lunge', 'Bodyweight Reverse Lunge', {
+  t: ['quads', 'glutes'], a: ['hamstrings'], eq: 'Bodyweight', lvl: 1, rx: '3 × 10 each', cam: [62, 8], loop: true, dur: 4.6,
+  pose: (u) => {
+    const ph = (u * 2) % 1, d = sin(PI * ph) ** 2, right = u < 0.5, s = right ? -1 : 1;
+    const back = { w: [s * 0.1, 0.07 + 0.09 * d, -0.74 * d], pitch: 55 * d }, front = { w: [-s * 0.1, 0.07, 0] };
+    return { p: [0, 0.945 - 0.4 * d, -0.24 * d], r: [6 * d, 0, 0], fL: right ? front : back, fR: right ? back : front, h: HIPS };
+  },
+  steps: ['Stand tall with your hands on your hips.', 'Step one foot back and lower until both knees are at about 90°.', 'Push through the front heel to stand back up.', 'Alternate legs.'],
+  tip: 'Keep your torso upright and your front knee over your ankle.',
+});
+cal('single-leg-rdl', 'Single-Leg Romanian Deadlift', {
+  t: ['hamstrings', 'glutes'], a: ['back.lower', 'calves'], eq: 'Bodyweight', lvl: 2, rx: '3 × 8–10 each', cam: [-62, 8],
+  pose: (t) => ({ p: mix([0, 0.945, 0], [0, 0.91, -0.1], t), r: [78 * t, 0, 0], hd: [-32 * t, 0, 0], fL: { w: [0.07, 0.07, 0] }, fR: { k: [0.025, -0.875, 0], point: mix(0, 25, t) }, h: { d: mix([0.07, -0.555, 0.02], [0.03, -0.555, 0.04], t) } }),
+  steps: ['Stand on one leg with a soft bend in that knee.', 'Hinge at the hips, letting the other leg rise behind you.', 'Lower until your body and back leg form a straight line.', 'Squeeze the standing glute to come back up.'],
+  tip: 'Keep your hips square to the floor. Do not let the lifted hip open up.',
+});
+cal('bw-calf-raise', 'Bodyweight Calf Raise', {
+  t: ['calves'], a: [], eq: 'Bodyweight', lvl: 1, rx: '3 × 15–25', cam: [140, 6],
+  pose: (t) => { const a = 36 * t, dy = 0.11 * sin(a * D); return { p: [0, 0.945 + dy, 0], f: { w: [0.1, 0.07 + dy, 0], pitch: a }, h: HIPS }; },
+  steps: ['Stand tall with your feet hip width apart.', 'Rise onto the balls of your feet as high as you can.', 'Pause for a second at the top.', 'Lower your heels slowly.'],
+  tip: 'Do them on the edge of a step for a deeper stretch at the bottom.',
+});
+cal('bird-dog', 'Bird Dog', {
+  t: ['back.lower', 'glutes'], a: ['core', 'shoulders.rear'], eq: 'Bodyweight', lvl: 1, rx: '3 × 8–10 each side', cam: [-70, 12],
+  gear: [MAT(0.15, 2.2)],
+  pose: (t) => ({ p: [0, 0.53, 0], r: [86, 0, 0], hd: [-22, 0, 0], hR: { w: [-0.2, 0.03, 0.46], hc: [0, 1, 0] }, hL: { w: mix([0.2, 0.03, 0.46], [0.2, 0.58, 1.0], t), hc: [0, 1, 0], e: [1, 0, -0.5] }, fL: { k: [0, -0.44, 0.44] }, fR: { k: arc([0, -0.44, 0.44], [0, -0.875, -0.02], t), n: mix([0, 0.35, 1], [0, 0.2, 1], t) } }),
+  steps: ['Start on all fours with a flat back.', 'Reach one arm forward and the opposite leg straight back.', 'Hold for a second with your hips level.', 'Return and repeat, then switch sides.'],
+  tip: 'Imagine balancing a glass of water on your lower back.',
+});
+
+// =============================================================== STRETCHES
+const HANG_S = [0.06, -0.555, 0.03];
+const st = (id, name, o) => ex(id, name, { kind: 's', lvl: 1, eq: 'None', ...o });
+
+st('chest-opener', 'Behind-the-Back Chest Opener', {
+  t: ['chest.mid', 'chest.upper'], a: ['shoulders.front', 'biceps'], rx: '2 × 30 s', cam: [95, 8],
+  pose: (t) => stand({ ch: [-9 * t, 0, 0], hd: [-6 * t, 0, 0], h: { s: mix([-0.12, -0.53, -0.09], [-0.165, -0.4, -0.35], t), e: [1, 0, -0.4] } }),
+  steps: ['Stand tall and clasp your hands behind your back.', 'Straighten your arms and squeeze your shoulder blades together.', 'Lift your hands away from your body as your chest opens.', 'Hold and breathe.'],
+  tip: 'Keep your ribs down. The stretch should be in your chest, not your lower back.',
+});
+st('biceps-stretch', 'Standing Biceps Stretch', {
+  t: ['biceps'], a: ['chest.mid', 'shoulders.front'], rx: '2 × 30 s', cam: [35, 12],
+  pose: (t) => stand({ ch: [-6 * t, 0, 0], h: { s: arc(HANG_S, [0.48, -0.08, -0.27], t), e: [0, -0.3, -1], hc: [0.6, -0.5, -0.6] } }),
+  steps: ['Stand tall and raise your arms out to your sides.', 'Turn your thumbs down and back.', 'Reach your arms slightly behind you until you feel the front of your arms stretch.', 'Hold and breathe.'],
+  tip: 'Keep your arms just below shoulder height and your elbows straight.',
+});
+st('cross-body-shoulder', 'Cross-Body Shoulder Stretch', {
+  t: ['shoulders.rear'], a: ['back.upper'], rx: '2 × 30 s each side', cam: [20, 10],
+  pose: (t) => stand({ hR: { s: arc(HANG_S, [-0.42, -0.05, 0.2], t), e: [0.2, -0.4, 1] }, hL: { s: arc(HANG_S, [-0.21, -0.13, 0.29], t), e: [0.5, -1, 0.2] } }),
+  steps: ['Bring one arm straight across your chest.', 'Hook the other forearm over it, just above the elbow.', 'Gently pull the arm closer to your chest.', 'Hold, then switch arms.'],
+  tip: 'Keep the shoulder you are stretching down, away from your ear.',
+});
+st('overhead-triceps-stretch', 'Overhead Triceps Stretch', {
+  t: ['triceps'], a: ['back.lats', 'shoulders.rear'], rx: '2 × 30 s each side', cam: [150, 10],
+  pose: (t) => { const u = Math.min(1, t * 1.6), v = Math.max(0, (t - 0.3) / 0.7); return stand({ hR: { s: u < 0.5 ? arc(HANG_S, [0.3, 0.1, 0.2], u * 2) : arc([0.3, 0.1, 0.2], [-0.13, 0.13, -0.1], u * 2 - 1), e: [0.3, 1, 0.1] }, hL: { s: v < 0.5 ? arc(HANG_S, [0.2, 0.1, 0.3], v * 2) : arc([0.2, 0.1, 0.3], [-0.31, 0.3, -0.02], v * 2 - 1), e: [1, 0.6, 0.4] } }); },
+  steps: ['Raise one arm and bend the elbow so your hand drops behind your head.', 'Take hold of that elbow with your other hand.', 'Gently pull the elbow toward the middle.', 'Hold, then switch arms.'],
+  tip: 'Keep your head up and avoid arching your lower back.',
+});
+st('wrist-flexor-stretch', 'Wrist Flexor Stretch', {
+  t: ['forearms'], a: [], rx: '2 × 20–30 s each side', cam: [-35, 10],
+  pose: (t) => stand({ hR: { s: arc(HANG_S, [-0.1, -0.04, 0.54], t), e: [0.3, -1, 0], hc: [0, -1, 0.25] }, hL: { s: arc(HANG_S, [-0.27, -0.13, 0.46], t), e: [0.6, -1, 0] } }),
+  steps: ['Hold one arm straight out in front of you, palm facing away.', 'Point your fingers down toward the floor.', 'Use your other hand to gently pull the fingers back toward you.', 'Hold, then switch arms.'],
+  tip: 'Turn the palm up before pulling back to stretch the same muscles from a different angle.',
+});
+st('neck-tilt', 'Neck Side Tilt', {
+  t: ['back.traps'], a: [], rx: '2 × 20 s each side', cam: [165, 8],
+  pose: (t) => stand({ hd: [0, 0, 27 * t], hL: { s: mix(HANG_S, [0.12, -0.545, -0.03], t) } }),
+  steps: ['Stand or sit tall with your shoulders relaxed.', 'Let one ear drop toward the same-side shoulder.', 'Reach the opposite hand toward the floor.', 'Hold, then switch sides.'],
+  tip: 'Do not lift the shoulder to meet your ear. Let the head do the moving.',
+});
+st('upper-back-stretch', 'Upper Back Reach', {
+  t: ['back.upper'], a: ['back.traps', 'shoulders.rear'], rx: '2 × 30 s', cam: [125, 12],
+  pose: (t) => stand({ sp: [6 * t, 0, 0], ch: [18 * t, 0, 0], hd: [20 * t, 0, 0], h: { s: arc(HANG_S, [-0.185, -0.03, 0.5], t), e: [0.8, -0.6, 0] } }),
+  steps: ['Clasp your hands and reach them straight out in front of you.', 'Round your upper back and let your shoulder blades spread apart.', 'Drop your chin toward your chest.', 'Hold and breathe into your upper back.'],
+  tip: 'Push your hands forward while pulling your chest back.',
+});
+st('side-reach', 'Overhead Side Reach', {
+  t: ['core.obliques', 'back.lats'], a: [], rx: '2 × 20–30 s each side', cam: [12, 8],
+  pose: (t) => { const u = Math.min(1, t * 1.7), v = Math.max(0, (t - 0.45) / 0.55); return stand({ sp: [0, 0, 14 * v], ch: [0, 0, 13 * v], hd: [0, 0, 6 * v], h: { s: u < 0.5 ? arc(HANG_S, [0.5, 0, 0.1], u * 2) : arc([0.5, 0, 0.1], [-0.12, 0.535, 0.03], u * 2 - 1), e: [1, 0, -0.3] } }); },
+  steps: ['Stand tall and reach both arms overhead, hands together.', 'Lean your upper body to one side without twisting.', 'Feel the stretch down the opposite side of your torso.', 'Hold, then lean the other way.'],
+  tip: 'Keep both feet planted and your hips pushing slightly away from the lean.',
+});
+st('childs-pose', 'Child\'s Pose', {
+  t: ['back.lats', 'back.lower'], a: ['shoulders.rear', 'glutes'], rx: '2 × 30–60 s', cam: [70, 16],
+  gear: [MAT(0.35, 1.9)],
+  pose: (t) => ({ p: mix([0, 0.2, 0], [0, 0.19, 0], t), r: [78 * t, 0, 0], sp: [9 * t, 0, 0], ch: [7 * t, 0, 0], hd: [12 * t, 0, 0], f: { w: [0.1, 0.06, -0.02], flat: false, n: [0, 1, 1], point: 70 }, h: { w: mix([0.15, 0.34, 0.26], [0.16, 0.03, 0.92], t), hc: [0, 1, 0], e: [1, 0, -0.3] } }),
+  steps: ['Kneel and sit back on your heels.', 'Fold forward and walk your hands out in front of you.', 'Let your chest sink toward your thighs and your forehead toward the floor.', 'Hold and breathe slowly.'],
+  tip: 'Widen your knees to make room for your chest if it feels cramped.',
+});
+st('cat-cow', 'Cat-Cow', {
+  t: ['back.lower'], a: ['core', 'back.upper'], rx: '10 slow rounds', cam: [75, 12], loop: true, dur: 5,
+  gear: [MAT(0.15, 2.2)],
+  pose: (u) => { const w = -cos(2 * PI * u); return { p: [0, 0.53 + 0.02 * w, 0], r: [86 - 12 * w, 0, 0], sp: [16 * w, 0, 0], ch: [16 * w, 0, 0], hd: [-12 + 30 * w, 0, 0], h: { w: [0.2, 0.03, 0.46], hc: [0, 1, 0] }, f: { w: [0.1, 0.06, -0.44], flat: false, n: [0, -0.3, 1], point: 70 } }; },
+  steps: ['Start on all fours with hands under shoulders and knees under hips.', 'Breathe in, drop your belly and lift your chest and tailbone (cow).', 'Breathe out, round your back toward the ceiling and tuck your chin (cat).', 'Flow slowly between the two.'],
+  tip: 'Move with your breath and let the motion start from your tailbone.',
+});
+st('knees-to-chest', 'Knees to Chest', {
+  t: ['back.lower'], a: ['glutes'], rx: '2 × 30 s', cam: [62, 18],
+  gear: [MAT(0.05, 1.9)],
+  pose: (t) => ({ p: [0, 0.115, 0], r: [-90 - 8 * t, 0, 0], sp: [10 * t, 0, 0], hd: [6, 0, 0], f: { k: arc([0.045, -0.5, -0.045], [0.01, -0.22, 0.27], t), n: [0.08, 0.35, 1] }, h: { w: mix([0.3, 0.04, -0.1], [0.12, 0.46, -0.13], t), e: [1, -0.3, -0.3] } }),
+  steps: ['Lie on your back with your knees bent.', 'Bring both knees up and take hold of your shins.', 'Gently hug your knees toward your chest.', 'Hold and let your lower back relax into the floor.'],
+  tip: 'Rock gently side to side for a light lower-back massage.',
+});
+st('cobra', 'Cobra Stretch', {
+  t: ['core.upper', 'core.lower'], a: ['chest.lower'], rx: '2 × 20–30 s', cam: [82, 6],
+  gear: [MAT(0.15, 2.3)],
+  pose: (t) => ({ p: [0, 0.125, 0], r: [90 - 24 * t, 0, 0], sp: [-28 * t, 0, 0], ch: [-26 * t, 0, 0], hd: [-10 - 8 * t, 0, 0], f: { k: [0.03, -0.875, mix(0, -0.36, t)] }, h: { w: [0.24, 0.03, 0.4], hc: [0, 1, 0], e: [0.5, -1, -0.3] } }),
+  steps: ['Lie face down with your hands under your shoulders.', 'Press through your hands to lift your chest.', 'Keep your hips on the floor and your shoulders away from your ears.', 'Hold where you feel a stretch down your abs.'],
+  tip: 'Only go as high as is comfortable for your lower back.',
+});
+st('figure-four', 'Figure-Four Stretch', {
+  t: ['glutes'], a: ['back.lower'], rx: '2 × 30 s each side', cam: [-50, 26],
+  gear: [MAT(0.05, 1.9)],
+  pose: (t) => floorLie({ hd: [6, 0, 0], fL: { k: arc([0.045, -0.5, -0.045], [0, -0.4, 0.46], t) }, fR: { k: arc([0.045, -0.5, -0.045], [-0.17, -0.02, 0.47], t), n: mix([0.08, 0.35, 1], [1, 0.1, 0.25], t) }, h: { w: mix([0.3, 0.04, -0.1], [0.11, 0.5, -0.06], t), e: [1, -0.3, -0.3] } }),
+  steps: ['Lie on your back with both knees bent.', 'Cross one ankle over the opposite knee.', 'Lift the bottom leg and pull it toward your chest.', 'Hold, then switch sides.'],
+  tip: 'Flex the crossed foot to protect that knee.',
+});
+st('standing-quad-stretch', 'Standing Quad Stretch', {
+  t: ['quads'], a: [], rx: '2 × 30 s each side', cam: [-65, 8],
+  pose: (t) => stand({ fL: { w: [0.07, 0.07, 0] }, fR: { k: arc([0.025, -0.875, 0], [0.025, -0.07, -0.32], t), n: [0, -1, 0.5], point: mix(0, 60, t) }, hR: { w: mix([-0.27, 0.86, 0.03], [-0.13, 0.9, -0.25], t), e: [0.3, 0, -1] }, hL: { s: mix(HANG_S, [0.3, -0.42, 0.1], t) } }),
+  steps: ['Stand on one leg, holding something for balance if you need to.', 'Bend the other knee and take hold of that ankle behind you.', 'Pull your heel toward your glute with your knees close together.', 'Hold, then switch legs.'],
+  tip: 'Tuck your hips under slightly to deepen the stretch.',
+});
+st('hip-flexor-lunge', 'Kneeling Hip Flexor Stretch', {
+  t: ['quads'], a: ['core.lower'], rx: '2 × 30 s each side', cam: [-65, 8],
+  gear: [MAT(-0.1, 1.9)],
+  pose: (t) => ({ p: mix([0, 0.47, 0.0], [0, 0.42, 0.12], t), r: [-4 * t, 0, 0], fL: { w: [0.1, 0.07, 0.46] }, fR: { w: [-0.1, 0.06, -0.57], flat: false, n: [0, -1, 0.2], point: 70 }, h: HIPS }),
+  steps: ['Kneel on one knee with the other foot planted in front.', 'Put your hands on your hips and keep your torso upright.', 'Push your hips forward until you feel the front of the back hip stretch.', 'Hold, then switch sides.'],
+  tip: 'Squeeze the glute of the back leg to increase the stretch.',
+});
+st('forward-fold', 'Standing Forward Fold', {
+  t: ['hamstrings'], a: ['back.lower', 'calves'], rx: '2 × 30 s', cam: [62, 8],
+  pose: (t) => ({ p: mix([0, 0.945, 0], [0, 0.93, -0.1], t), r: [98 * t, 0, 0], sp: [16 * t, 0, 0], ch: [12 * t, 0, 0], hd: [12 * t, 0, 0], f: { w: [0.1, 0.07, 0] }, h: { d: mix([0.07, -0.555, 0.02], [0.02, -0.55, 0.03], t) } }),
+  steps: ['Stand with your feet hip width apart.', 'Hinge at your hips and fold forward.', 'Let your head and arms hang toward the floor.', 'Hold, bending your knees a little if your hamstrings are tight.'],
+  tip: 'Relax your neck and let gravity do the work.',
+});
+st('seated-forward-fold', 'Seated Forward Fold', {
+  t: ['hamstrings'], a: ['back.lower', 'calves'], rx: '2 × 30 s', cam: [65, 14],
+  gear: [MAT(0.45, 2.1)],
+  pose: (t) => ({ p: [0, 0.115, 0], r: [mix(-4, 36, t), 0, 0], sp: [18 * t, 0, 0], ch: [12 * t, 0, 0], hd: [8 * t, 0, 0], f: { w: [0.1, 0.09, 0.865], flat: false, point: 0 }, h: { w: mix([0.16, 0.2, 0.34], [0.12, 0.2, 0.8], t), e: [1, 0.3, -0.3] } }),
+  steps: ['Sit on the floor with your legs straight out in front.', 'Sit tall, then hinge forward from your hips.', 'Reach your hands toward your feet.', 'Hold where you feel the stretch behind your thighs.'],
+  tip: 'Lead with your chest instead of rounding your back to reach further.',
+});
+st('wall-calf-stretch', 'Wall Calf Stretch', {
+  t: ['calves'], a: [], eq: 'Wall', rx: '2 × 30 s each side', cam: [-70, 6],
+  gear: [['box', { s: [1.5, 2, 0.06], p: [0, 1, 0.8], m: 'wall' }]],
+  pose: (t) => ({ p: mix([0, 0.84, 0.04], [0, 0.82, 0.13], t), r: [mix(8, 15, t), 0, 0], hd: [-8, 0, 0], fL: { w: [0.1, 0.07, 0.4] }, fR: { w: [-0.1, 0.07, -0.25] }, h: { w: [0.2, 1.3, 0.76], hc: [0, 1, 0], e: [0.6, -1, -0.2] } }),
+  steps: ['Stand facing a wall with your hands on it at chest height.', 'Step one foot back and keep that leg straight.', 'Press the back heel into the floor and lean your hips toward the wall.', 'Hold, then switch legs.'],
+  tip: 'Bend the back knee slightly to move the stretch lower in the calf.',
+});
+st('downward-dog', 'Downward Dog', {
+  t: ['calves', 'hamstrings'], a: ['shoulders.front', 'back.lats'], rx: '2 × 30 s', cam: [72, 10],
+  gear: [MAT(0, 1.7)],
+  pose: (t) => ({ p: mix([0, 0.74, 0.02], [0, 0.85, -0.05], t), r: [mix(116, 128, t), 0, 0], h: { w: [0.26, 0.03, 0.44], hc: [0, 0.82, -0.57], e: [1, -0.3, -0.3] }, f: { w: [0.1, mix(0.16, 0.1, t), -0.55], flat: false, n: [0, 1, 0.2], point: mix(20, 50, t) }, hd: [10, 0, 0] }),
+  steps: ['Start on your hands and knees, then lift your hips up and back.', 'Straighten your legs as far as is comfortable.', 'Press your chest toward your thighs and your heels toward the floor.', 'Hold and breathe.'],
+  tip: 'Pedal your heels one at a time to ease into the calf stretch.',
+});
+
 export const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 
+// Workout types. kind: 'c' (calisthenics) or 's' (stretch); no kind means weights.
+// The bodyweight moves from the weights list also count as calisthenics.
+for (const id of ['push-up', 'diamond-push-up', 'chest-dip', 'pull-up', 'chin-up', 'superman', 'pike-push-up', 'bench-dip', 'dead-hang',
+  'crunch', 'leg-raise', 'hanging-knee-raise', 'reverse-crunch', 'plank', 'mountain-climber', 'bicycle-crunch', 'glute-bridge',
+  'donkey-kick', 'step-up', 'wall-sit', 'nordic-curl', 'jump-rope']) byId[id].cal = true;
+export const inKind = (e, kind) => (kind === 'c' ? e.cal || e.kind === 'c' : kind === 's' ? e.kind === 's' : !e.kind);
+
 // An exercise marked only: 'f' or only: 'm' is listed for that figure alone.
-export function listFor(groupId, region, sex) {
-  return EXERCISES.filter((e) => (!sex || !e.only || e.only === sex) && e.t.some((m) => (region ? m === groupId + '.' + region : m === groupId || m.startsWith(groupId + '.'))));
+export function listFor(groupId, region, sex, kind) {
+  return EXERCISES.filter((e) => (!kind || inKind(e, kind)) && (!sex || !e.only || e.only === sex) && e.t.some((m) => (region ? m === groupId + '.' + region : m === groupId || m.startsWith(groupId + '.'))));
 }

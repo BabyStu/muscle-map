@@ -50,7 +50,7 @@ h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 .top {
   position: absolute; left: 0; right: 0; top: 0;
   padding: calc(env(safe-area-inset-top) + 12px) 16px 0;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: flex-start; gap: 12px;
   pointer-events: none;
 }
 .top > * { pointer-events: auto; }
@@ -64,8 +64,18 @@ h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 }
 .round:active { background: var(--surface-2); }
 #app[data-screen="home"] #back { display: none; }
-.titles { min-width: 0; flex: 1; pointer-events: none; }
-.sexbtn { flex: none; align-self: flex-start; }
+.titles { min-width: 0; flex: 1; min-height: 44px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+.opts { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.sexbtn { flex: none; }
+select.kindsel {
+  appearance: none; -webkit-appearance: none;
+  color: var(--text); font-family: inherit;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23f2f2f0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 11px center; background-size: 16px;
+}
+.kindsel option { color: #111; }
+.tile.empty { opacity: .42; }
 .sexbtn svg { fill: none; }
 .eyebrow {
   display: block;
